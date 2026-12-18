@@ -1,10 +1,14 @@
-<title>PJB &amp; SGL First Release</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Enhanced KPIs draft</title>
 <style>
   :root{
     /* Read from the platform's own stylesheet */
-    --bg:#ffffff; --surface:#ffffff; --surface-2:#f7f9f9;
-    --ink:#222c31; --ink-2:#3b4c55; --ink-3:#607d8b;
-    --line:#eaeef1; --line-2:#f2f5f6;
+    /* page background is the primary mixed about 6% into white */
+    --bg:#F0F4F9; --surface:#ffffff; --surface-2:#F5F8FD;
+    /* one ink, read at three strengths, as the design system defines it */
+    --ink:#041E49; --ink-2:rgba(4,30,73,.7); --ink-3:rgba(4,30,73,.5);
+    --ink-black:#000000; --gray-tab:#8F8E8E; --gray-2:#9F9F9F;
+    --line:#ECECEC; --line-2:#F2F5F6; --field:#E0E0E0;
     --brand:#004196; --brand-soft:#e6ecf5; --blue-100:#f6fafe;
     --go:#1C9C5C; --go-ink:#157544; --gac:#32CD32; --gac-2:#1A7A1A;
     --stop:#FF1515; --stop-ink:#B3050A;  /* the alarm red for fills, its dense version for text */
@@ -19,6 +23,12 @@
        then 74%, 56% and 40%, fixed per category rather than per rank */
     --cat-safety:#6C20DF; --cat-health:#925AE7; --cat-security:#AD82ED; --cat-env:#C4A6F2;
     --cata-safety:#FF6700; --cata-health:#FF8F42; --cata-security:#FFAA70; --cata-env:#FFC299;
+    /* the treatment of an anomaly stays in the anomaly's own family: the safety orange at
+       three densities, strongest when nothing has been done and fading as the thing is
+       handled. The two states that leave the circuit take the paper grey, which is already
+       what the page uses for "outside the flow" */
+    --st-open:#FF6700; --st-prog:#FF8F42; --st-done:#FFC299;
+    --st-noact:#BDB7AF; --st-rej:#968F85;
     --new-bg:#e6ecf5; --new-ink:#004196;
     --warn-bg:#fff7e8; --warn-ink:#8a5209; --warn-line:#f0dcae;
   }
@@ -32,14 +42,14 @@
             border-bottom:1px solid var(--line); padding:22px 16px 0}
   .inner,.wrap{max-width:1420px; margin:0 auto}
   .wrap{padding-left:16px; padding-right:16px; padding-block:18px 44px}
-  .pagehead h1{font-size:20px; font-weight:650; letter-spacing:-.01em}
+  .pagehead h1{font-size:24px; font-weight:600; color:var(--brand); letter-spacing:-.01em}
   .pill{font-size:10.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
         padding:3px 8px; border-radius:3px; background:var(--new-bg); color:var(--new-ink); white-space:nowrap}
   .pill.warn{background:var(--warn-bg); color:var(--warn-ink)}
-  .tabs{display:flex; gap:24px; margin-top:14px; overflow-x:auto; scrollbar-width:none}
+  .tabs{display:flex; gap:32px; margin-top:14px; overflow-x:auto; scrollbar-width:none}
   .tabs::-webkit-scrollbar{display:none}
-  .tab{padding:10px 0 12px; color:var(--ink-2); white-space:nowrap; border-bottom:2px solid transparent}
-  .tab.active{color:var(--brand); font-weight:650; border-bottom-color:var(--brand)}
+  .tab{padding:10px 0 12px; color:var(--gray-tab); white-space:nowrap; border-bottom:3px solid transparent}
+  .tab.active{color:var(--brand); font-weight:600; border-bottom-color:var(--brand)}
   button.tab{border:0; background:none; font-family:inherit; font-size:14px; cursor:pointer;
              display:flex; align-items:center; gap:8px}
   button.tab:hover{color:var(--brand)}
@@ -48,19 +58,64 @@
   html{scroll-behavior:smooth}
   #cross-data{scroll-margin-top:16px}
 
-  .card{background:var(--surface); border:1px solid var(--line); border-radius:8px}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:12px}
   .filterbar{padding:14px 16px; display:flex; flex-wrap:wrap; gap:12px 18px; align-items:flex-end}
   .field{display:flex; flex-direction:column; gap:5px; flex:1 1 150px; min-width:140px}
   .field.mode{flex:1 1 260px}
-  .field label{font-size:12px; color:var(--ink-2); display:flex; gap:6px; align-items:center}
-  .fake-select{border:1px solid var(--line); border-radius:4px; background:var(--surface-2);
+  .field label{font-size:13px; font-weight:500; color:var(--ink-2); display:flex; gap:6px; align-items:center}
+  .fake-select{border:1px solid var(--field); border-radius:6px; background:var(--surface);
                padding:6px 10px; color:var(--ink-3); font-size:13px; display:flex; justify-content:space-between; gap:8px}
   .caret{color:var(--ink-3); font-size:10px}
+  .dateinput{font-family:inherit; font-size:13px; color:var(--ink); background:var(--surface);
+             border:1px solid var(--field); border-radius:6px; padding:6px 10px}
+  .dateinput:focus{outline:0; border-color:var(--brand)}
+  .savedfield{flex:0 0 auto; position:relative}
+  .savepop{position:absolute; top:62px; left:0; z-index:80; width:330px; background:var(--surface);
+           border:1px solid var(--line); border-radius:12px; padding:14px;
+           box-shadow:0 10px 30px rgba(4,30,73,.16)}
+  .savepop .poph{font-size:13px; font-weight:600; color:var(--ink-2); margin-bottom:10px}
+  .savepop .popl{font-size:12px; font-weight:500; color:var(--ink-2); display:block; margin-bottom:5px}
+  .savepop .popr{display:flex; gap:8px; align-items:flex-start; font-size:12.5px;
+                 color:var(--ink-2); padding:6px 0; cursor:pointer}
+  .savepop .popr input{margin-top:3px; flex:none}
+  .savepop .popr b{color:var(--ink); font-weight:600}
+  .savepop .popsaved{margin-top:10px; border-top:1px solid var(--line-2); padding-top:9px}
+  .savepop .popsaved:empty{display:none}
+  .savepop .srowx{display:flex; align-items:center; gap:8px; font-size:12.5px;
+                  color:var(--ink-2); padding:4px 0}
+  .savepop .srowx span{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .savepop .srowx button{border:0; background:none; color:var(--ink-3); font-family:inherit;
+                         font-size:15px; line-height:1; cursor:pointer; padding:2px 6px; border-radius:6px}
+  .savepop .srowx button:hover{background:rgba(255,21,21,.08); color:#B3050A}
+  .savepop .popf{display:flex; justify-content:flex-end; gap:10px; align-items:center; margin-top:12px}
+  .savepop .poptxt{border:0; background:none; font-family:inherit; font-size:13px;
+                   color:var(--ink-2); cursor:pointer; padding:6px 4px}
+  .savepop .popgo{border:0; background:#0B57D0; color:#fff; font-family:inherit; font-size:13px;
+                  font-weight:600; border-radius:8px; padding:8px 16px; cursor:pointer}
+  .savepop .popgo:focus-visible, .savepop .poptxt:focus-visible{outline:2px solid var(--brand); outline-offset:2px}
+  .preset{display:flex; gap:6px}
+  .preset button{font-family:inherit; font-size:12.5px; color:var(--ink-2); background:none;
+                 border:1px solid var(--field); border-radius:8px; padding:6px 11px; cursor:pointer}
+  .preset button:hover{background:rgba(0,65,150,.05)}
+  .preset button[aria-pressed="true"]{border-color:var(--brand); color:var(--brand); font-weight:600}
+  .preset button:focus-visible{outline:2px solid var(--brand); outline-offset:2px}
+  .periodnote{font-size:12px; color:var(--ink-3); margin:-6px 0 14px}
+  .periodnote b{color:var(--ink-2); font-weight:600; font-variant-numeric:tabular-nums}
   .toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin:12px 0 18px}
   .note{font-size:12.5px; color:var(--warn-ink); background:var(--warn-bg);
         border:1px solid var(--warn-line); border-radius:6px; padding:7px 11px; max-width:94ch}
-  .btn{border:1px solid var(--line); background:var(--surface); color:var(--ink-3);
-       border-radius:4px; padding:6px 12px; font-size:13px; font-family:inherit}
+  /* page actions live in a menu, so the view keeps a single filled button */
+  .kebab{position:relative; margin-left:auto; flex:none; padding-bottom:2px}
+  .kebabbtn{border:0; background:none; color:var(--ink-2); font-size:18px; line-height:1;
+            width:32px; height:32px; border-radius:8px; cursor:pointer; font-family:inherit}
+  .kebabbtn:hover{background:rgba(0,65,150,.05)}
+  .kebabbtn:focus-visible{outline:2px solid var(--brand); outline-offset:2px}
+  .menu{position:absolute; right:0; top:36px; background:var(--surface); border:1px solid var(--line);
+        border-radius:8px; box-shadow:0 6px 22px rgba(4,30,73,.14); padding:4px; min-width:176px; z-index:60}
+  .menu button{display:block; width:100%; text-align:left; border:0; background:none; font-family:inherit;
+               font-size:13px; color:var(--ink-2); padding:8px 10px; border-radius:6px; cursor:pointer}
+  .menu button:hover:not(:disabled){background:rgba(0,65,150,.05)}
+  .menu button:disabled{color:var(--gray-2); cursor:default}
 
   .seg{display:flex; border:1px solid var(--line); border-radius:5px; overflow:hidden; width:fit-content; max-width:100%}
   .seg button{border:0; background:var(--surface); color:var(--ink-2); font-family:inherit; font-size:12.5px;
@@ -69,24 +124,57 @@
   .seg button[aria-pressed="true"]{background:var(--brand); color:#fff; font-weight:600}
   .seg button:focus-visible{outline:2px solid var(--brand); outline-offset:-2px}
   .controls{display:flex; flex-wrap:wrap; gap:8px}
+  /* 17 December: a lit bulb on what changed when the good practices came in */
+  /* and a glowing blue marker, same principle, on what belongs to phase 2 */
+  .p2new{display:inline-flex; align-items:center; justify-content:center; height:22px; padding:0 8px;
+         margin-left:6px; border-radius:999px; background:#E3ECFF; color:#0B57D0; box-shadow:0 0 0 3px rgba(11,87,208,.14), 0 0 10px rgba(11,87,208,.45);
+         font-size:11px; font-weight:700; letter-spacing:.04em; line-height:1; vertical-align:middle; cursor:help}
+  .gpnew{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px;
+         margin-left:6px; border-radius:50%; background:#FFF3C4; box-shadow:0 0 0 3px rgba(255,214,0,.22), 0 0 10px rgba(255,200,0,.55);
+         font-size:13px; line-height:1; vertical-align:middle; cursor:help; font-weight:400; letter-spacing:0}
+  /* 17 December: the Anomalies / Good practices switch, drawn like the platform's own toggle
+     (the Type and Criticité switches of "Ajouter une action"): a light grey pill track, the
+     chosen option a filled brand-blue pill, white bold text; the other one brand-blue text */
+  .seg.kind{border:0; border-radius:999px; background:#E4E9F0; padding:4px; gap:4px}
+  .seg.kind button{border:0; border-radius:999px; background:transparent; color:var(--brand);
+                   font-size:13px; font-weight:600; padding:7px 22px; min-width:128px}
+  .seg.kind button:hover{background:rgba(0,65,150,.06)}
+  .seg.kind button[aria-pressed="true"]{background:var(--brand); color:#fff}
+  .seg.kind button:focus-visible{outline:2px solid var(--brand); outline-offset:2px}
+  /* 18 December: the switch drawn as folder tabs that sit on the card holding the data */
+  .seg.kind.ftabs{border:0; border-bottom:1px solid var(--line); border-radius:0; background:none;
+                  padding:0 0 0 12px; gap:4px; width:auto; max-width:none; overflow:visible}
+  .seg.kind.ftabs button{display:inline-flex; align-items:center; gap:8px; border:1px solid transparent; border-bottom:0;
+                  border-radius:10px 10px 0 0; background:var(--surface-2); color:var(--ink-2);
+                  padding:9px 20px; min-width:0; margin-bottom:-1px}
+  .seg.kind.ftabs button:hover{background:var(--brand-soft); color:var(--brand)}
+  .seg.kind.ftabs button[aria-pressed="true"]{background:var(--surface); color:var(--brand); border-color:var(--line)}
+  .seg.kind.ftabs button .sw{width:10px; height:10px}
+  .ftabs-body{border-top:0; border-radius:0 0 12px 12px; padding:18px; margin-bottom:18px}
+  .ftabs-body .statrow{margin-bottom:0}
 
   .grid{display:grid; gap:18px; grid-template-columns:1fr; margin-bottom:18px}
   .grid.two{grid-template-columns:1fr 1fr}
   @media (max-width:900px){ .grid.two{grid-template-columns:1fr} }
-  .panel{padding:16px 18px 18px; display:flex; flex-direction:column; gap:12px; min-width:0}
+  .panel{padding:18px; display:flex; flex-direction:column; gap:12px; min-width:0}
   .panel-head{display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px}
-  .panel-head h3{font-size:15px; font-weight:650}
+  /* 17 December: every card title in bold and in the full ink, Observations by category included */
+  .panel-head h3, .panel > h3{font-size:14px; font-weight:700; color:var(--ink)}
+  /* 17 December: block titles as the platform writes them ("Observations par catégorie"):
+     brand blue, semibold, a size up. The ring names inside a block keep the ink */
+  .panel-head h3, .panel > h3, .panel > h4.ring-h, h4.ring-h.btitle{font-size:16px; font-weight:600; color:var(--brand)}
   /* the subtitle belongs to the title, not to the controls under it: pulled up against
      the heading and given air before the filters */
-  .panel-sub{font-size:12.5px; color:var(--ink-2); max-width:88ch;
+  /* 17 December: the line under a block title as the platform writes it: neutral grey, regular, 13px */
+  .panel-sub{font-size:13px; font-weight:400; color:#6E6E6E; line-height:1.55; max-width:88ch;
              margin-top:-5px; margin-bottom:7px}
 
   .tiles{display:flex; flex-wrap:wrap; gap:12px 30px; align-items:flex-start}
   .tile{min-width:88px; max-width:250px}
   /* a fixed box, so a tile with a swatch and a tile without still line their labels up */
-  .tile .v{font-size:27px; font-weight:650; letter-spacing:-.02em; font-variant-numeric:tabular-nums;
-           line-height:1.15; display:flex; align-items:center; gap:7px; height:32px}
-  .tile .l{font-size:12px; color:var(--ink-2); margin-top:1px}
+  .tile .v{font-size:24px; font-weight:500; color:var(--ink-black); font-variant-numeric:tabular-nums;
+           line-height:1.2; display:flex; align-items:center; gap:7px; height:29px}
+  .tile .l{font-size:12px; color:var(--gray-2); margin-bottom:2px}
   /* a tile that is also the key of its series: the swatch sits against the figure it
      colours, so the chart needs no legend row of its own */
   button.tile{border:0; background:none; font-family:inherit; text-align:left;
@@ -99,8 +187,207 @@
                box-shadow:inset 0 0 0 1.5px var(--ink-3)}
   /* a tile that counts a part of the tile before it, so it is written a size down */
   /* a tile that counts a part of the tile before it: same line, one size down */
-  .tile.sub .v{font-size:19px}
+  .tile.sub .v{font-size:18px}
+  /* the status flow: a fixed drawing that scrolls sideways on a narrow screen rather than
+     shrinking its labels until they cannot be read */
+  .flowbox{overflow-x:auto}
+  .flowbox svg{display:block; width:100%; min-width:780px; height:auto}
+  .flowbox .node{cursor:help}
+  /* Anomalies by status, as of a date: three layouts with no direction */
+  /* the status tree, top-down: nodes on one row are on one level. Lines only, no arrowheads */
+  .otree{min-width:900px; padding:4px 0 2px}
+  .otree ul{display:flex; justify-content:center; position:relative; padding:18px 0 0; margin:0}
+  .otree > ul{padding-top:0}
+  .otree li{list-style:none; position:relative; padding:18px 7px 0; display:flex; flex-direction:column; align-items:center}
+  .otree > ul > li{padding-top:0}
+  .otree li::before, .otree li::after{content:''; position:absolute; top:0; right:50%; width:50%; height:18px; border-top:1px solid #C8D3E0}
+  .otree li::after{right:auto; left:50%; border-left:1px solid #C8D3E0}
+  .otree li:only-child::before, .otree li:only-child::after{display:none}
+  .otree li:first-child::before, .otree li:last-child::after{border:0 none}
+  .otree li:last-child::before{border-right:1px solid #C8D3E0; border-radius:0 6px 0 0}
+  .otree li:first-child::after{border-radius:6px 0 0 0}
+  .otree ul ul::before{content:''; position:absolute; top:0; left:50%; height:18px; border-left:1px solid #C8D3E0}
+  .on{width:168px; min-height:120px; border-radius:8px; padding:9px 12px 10px; text-align:left; background:var(--surface); border:1px solid #E3E8EF; position:relative}
+  .on .t{display:flex; align-items:baseline; justify-content:space-between; gap:6px}
+  .on .t b{font-size:20px; font-weight:650; color:var(--ink); font-variant-numeric:tabular-nums; line-height:1.15}
+  .on .t .p{font-size:11.5px; color:var(--ink-3)}
+  .on .n{font-size:13px; font-weight:650; color:var(--ink); line-height:1.25; margin-top:1px}
+  .on .s{font-size:11.5px; color:var(--ink-2); line-height:1.3; margin-top:1px}
+  .on.leaf{cursor:help; padding-left:16px}
+  .on.leaf::before{content:''; position:absolute; left:0; top:0; bottom:0; width:5px; border-radius:8px 0 0 8px; background:var(--c)}
+  .on.grp, .on.root{background:#EEF2F8; border-color:#C8D3E0}
+  .on.grp{cursor:help}
+  .on.grp .t b{font-size:16px; color:var(--ink-2)}
+  .on.grp .n{font-weight:600; color:var(--ink-2)}
+  .on.root{width:200px; min-height:0; text-align:center}
+  .on.root .t{justify-content:center}
+  .on.root .t b{font-size:24px}
+  .nest{display:flex; gap:10px; height:280px}
+  .nf{display:flex; flex-direction:column; border:1px solid #C8D3E0; border-radius:10px; background:#EEF2F8; padding:6px; min-width:0}
+  .nf-h{font-size:12px; color:var(--ink-2); padding:2px 6px 7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .nf-h b{color:var(--ink); font-size:14px}
+  .nf-b{flex:1; display:flex; gap:4px; min-height:0}
+  .ncol{display:flex; flex-direction:column; gap:4px; min-width:0}
+  .nrow{display:flex; gap:4px; min-height:0}
+  .nb{border-radius:6px; padding:9px 11px; min-width:0; min-height:0; display:flex; flex-direction:column; gap:1px; cursor:help; overflow:hidden}
+  .nb b{font-size:22px; line-height:1.1}
+  .nb .n{font-size:12.5px; font-weight:650; line-height:1.25}
+  .nb .p{font-size:11.5px; opacity:.8}
+  @media (max-width:640px){ .nest{flex-direction:column; height:auto} .nf-b{min-height:200px} }
+  .aboard{display:grid; gap:18px}
+  .aboard-i{border:1px solid var(--line); border-radius:10px; padding:14px 16px 16px}
+  .aboard-h{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin-bottom:4px}
+  .aboard-h b{font-size:14px; color:var(--ink)}
+  .aboard-h span{font-size:12px; color:var(--ink-2)}
+  .abr{display:grid; grid-template-columns:96px 1fr; gap:0; align-items:stretch}
+  .abr-spine{background:#EEF2F8; border:1px solid #C8D3E0; border-radius:12px 0 0 12px; display:flex;
+             flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center;
+             padding:10px 6px; cursor:help}
+  .abr-spine b{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink)}
+  .abr-spine span{font-size:11px; line-height:1.3; color:var(--ink-2)}
+  .abr-rows{display:flex; flex-direction:column; gap:10px; padding:10px 0}
+  .abr-row{display:flex; align-items:center; gap:12px; min-width:0}
+  .abr-bar{display:flex; height:40px; border-radius:0 20px 20px 0; overflow:hidden; flex:none}
+  .abr-bar span{display:flex; align-items:center; justify-content:center; gap:5px; font-size:12.5px; white-space:nowrap;
+                min-width:0; overflow:hidden; border-right:2px solid var(--surface); cursor:help; padding:0 8px}
+  .abr-bar span:last-child{border-right:0}
+  .abr-bar span b{font-size:15px}
+  .abr-cap{font-size:12px; color:var(--ink-2); white-space:nowrap}
+  .abr-cap b{color:var(--ink)}
+  @media (max-width:640px){ .abr{grid-template-columns:62px 1fr} .abr-spine span{display:none}
+    .abr-row{flex-wrap:wrap; gap:4px 10px} .abr-bar{min-width:120px} .abr-bar span{font-size:11.5px} }
+  .asof{font-size:14px; font-weight:650; color:var(--ink); margin:4px 0 14px; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px}
+  .asof b{font-size:24px}
+  .asof span{font-size:12px; font-weight:400; color:var(--ink-2); margin-left:8px}
+  .asc{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:14px}
+  .asg-h{font-size:12px; font-weight:650; color:var(--ink-2); padding-bottom:6px; margin-bottom:8px; border-bottom:1px solid #DCE3EC}
+  .asg-row{display:grid; gap:10px}
+  .ascard{position:relative; background:var(--surface); border:1px solid #E3E8EF; border-radius:8px; padding:11px 12px 12px 17px; cursor:help; min-width:0}
+  .ascard::before{content:''; position:absolute; left:0; top:0; bottom:0; width:5px; border-radius:8px 0 0 8px; background:var(--c)}
+  .ascard .t{display:flex; align-items:baseline; gap:7px; flex-wrap:wrap}
+  .ascard .t b{font-size:20px; font-weight:650; color:var(--ink); font-variant-numeric:tabular-nums}
+  .ascard .t .n{font-size:13.5px; font-weight:650; color:var(--ink)}
+  .ascard .t .p{margin-left:auto; font-size:12px; color:var(--ink-3)}
+  .ascard .s{font-size:11.5px; color:var(--ink-2); margin-top:2px}
+  .ascard .bar{height:6px; border-radius:3px; background:#F0F4F9; margin-top:10px; overflow:hidden}
+  .ascard .bar i{display:block; height:100%; border-radius:3px; background:var(--c)}
+  @media (max-width:900px){ .asc{grid-template-columns:1fr} .asg{grid-column:auto!important} }
+  .asb-br{display:flex; gap:2px; margin-bottom:6px}
+  .asb-br div{border-top:2px solid #C8D3E0; padding-top:5px; min-width:0}
+  .asb-br span{font-size:12px; font-weight:650; color:var(--ink-2); white-space:nowrap}
+  .asb{display:flex; height:34px; border-radius:5px; overflow:hidden}
+  .asb span{display:flex; align-items:center; justify-content:center; font-weight:650; font-size:12.5px;
+            border-right:2px solid var(--surface); min-width:0; cursor:help}
+  .asb span:last-child{border-right:0}
+  .asb-k{display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:12px; font-size:12.5px; color:var(--ink-2)}
+  .asb-k .key{cursor:help}
+  .asb-k b{color:var(--ink)}
+  .atree, .atree ul{list-style:none; margin:0; padding:0}
+  /* one right edge for every row, however deep it sits */
+  /* 30 November: as narrow as the longest row allows, no empty run at the right */
+  .atree{max-width:840px}
+  /* air between Open and Handled, the two branches of the 84 */
+  .atree > li > ul > li + li{margin-top:14px}
+  .atree ul{margin-left:22px; padding-left:18px; border-left:1px solid #C8D3E0}
+  .atree li{position:relative; padding:5px 0}
+  .atree ul > li::before{content:''; position:absolute; left:-18px; top:22px; width:14px; border-top:1px solid #C8D3E0}
+  .atree ul > li:last-child::after{content:''; position:absolute; left:-19px; top:23px; bottom:0; width:3px; background:var(--surface)}
+  .atn{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; background:var(--surface); border:1px solid #E3E8EF;
+       border-radius:8px; padding:8px 12px}
+  /* the hover is on the status name, shown by the cursor only (dotted underline removed 30 November) */
+  .atn.mid .n, .atn[data-k] > .n{cursor:help}
+  .atn.root, .atn.mid{background:#EEF2F8; border-color:#C8D3E0}
+  .atn.mid{cursor:default}
+  /* 30 November: a grey row has no colour square, so it is padded by the square and its gap
+     (11px + 8px) and its figure starts where the figures of the coloured rows start */
+  .atn.mid{padding-left:31px}
+  button.atn{font:inherit; color:inherit; text-align:left; width:100%; cursor:pointer}
+  button.atn:hover{border-color:#9FB0C6}
+  button.atn:focus-visible{outline:2px solid var(--brand); outline-offset:2px}
+  .atn .chev{display:inline-block; width:10px; color:var(--ink-3); font-size:11px; transition:transform .12s; align-self:center}
+  .atn[aria-expanded="true"] .chev{transform:rotate(90deg)}
+  .atree ul[hidden]{display:none}
+  /* 30 November: the figures of the grey rows read like the others, same size, weight and ink */
+  /* 30 November: the titles of the grey rows in bold, in the full ink */
+  .atn.mid .n, .atn.root .n{font-weight:700; color:var(--ink)}
+  .atn .sw{align-self:center}
+  .atn b{font-size:17px; font-weight:650; color:var(--ink); font-variant-numeric:tabular-nums}
+  .atn .n{font-size:13.5px; font-weight:650; color:var(--ink)}
+  .atn .s{font-size:12px; color:var(--ink-2)}
+  .atn .p{margin-left:auto; font-size:12px; color:var(--ink-3)}
+  /* the share of the row above, a quiet pill right after the name: a reminder, not a figure to read first */
+  /* the share sits right after the count, in brackets, plain: no colour code (27 November) */
+  /* 30 November: a bar on every row, filled to the row's share of the row above it, the same
+     share as the figure in brackets. The 84 at the top is a full bar */
+  /* 30 November: the bar, its percentage and its gap close together, at the right end of the row */
+  .atn .bar{margin-left:auto; align-self:center; flex:none; width:260px; height:12px; border-radius:6px;
+            background:#EEF2F8; overflow:hidden}
+  /* 30 November: back to the version Ghita picked: white rail, blue-grey segments split by white gaps */
+  .atn.root .bar, .atn.mid .bar{background:var(--surface)}
+  .atn .bar i{display:block; height:100%; border-radius:4px; background:var(--c, #6E8DBE)}
+  /* 30 November: the share sits right before its bar, pushed to the right with it */
+  .atn .pc{align-self:center; min-width:46px; text-align:right; font-size:13px; font-weight:600;
+           color:var(--ink-2); font-variant-numeric:tabular-nums}
+  .atn .bar i{border-radius:6px}
+  .atn .pc[data-tip]{cursor:help}
+  .atn .bar .stk{display:flex; height:100%; border-radius:6px; overflow:hidden; gap:2px}
+  /* 30 November: one neutral colour for every segment, the white gaps keep the split */
+  .atn .bar .stk i{border-radius:0; min-width:2px; background:#B3C0D1}
+  .atn .dl{align-self:center; min-width:74px; font-size:11.5px; color:var(--ink-3); white-space:nowrap;
+           font-variant-numeric:tabular-nums; cursor:help}
+  /* the drill-down of Corrective actions: one table, rows that open */
+  /* the row of figures at the top of a tab: cards of their own, not tiles inside a block */
+  /* the two sections of the HSE tab: a plain heading on the page, not a card */
+  .sect{font-size:18px; font-weight:650; color:var(--brand); margin:2px 0 14px; letter-spacing:-.01em}
+  .sect.second{margin-top:34px; padding-top:22px; border-top:1px solid #DCE3EC}
+  .sect .i{display:inline-flex; vertical-align:middle; margin-left:6px; width:18px; height:18px; border-radius:50%;
+           border:1px solid var(--field); font-size:11px; font-weight:650; color:var(--ink-2);
+           align-items:center; justify-content:center; cursor:help; font-style:normal; letter-spacing:0}
+  .statrow{display:flex; flex-wrap:wrap; gap:18px; margin-bottom:18px}
+  .stat{background:var(--surface); border:1px solid var(--line); border-radius:12px;
+        padding:16px 18px 15px; flex:1 1 260px; max-width:360px; min-width:0}
+  /* 30 November: every title takes two lines' room and sits at the top, so the figures and
+     the lines under them start at the same height in all four cards */
+  .stat .l{font-size:12.5px; line-height:1.45; color:var(--ink-2); display:flex; gap:8px;
+           align-items:flex-start; min-height:2.9em}
+  .stat .l .sw{margin-top:3px}
+  .stat .l span{flex:1 1 auto}
+  .stat .i{flex:none; width:17px; height:17px; border-radius:50%; border:1px solid var(--field);
+           font-size:11px; font-weight:650; color:var(--ink-2); display:inline-flex;
+           align-items:center; justify-content:center; cursor:help; font-style:normal}
+  .stat .v{font-size:26px; font-weight:500; color:var(--ink-black); line-height:1.2; margin-top:9px;
+           font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:15px; font-weight:400; color:var(--ink-3)}
+  .stat .v{display:flex; align-items:center; gap:8px}
+  .stat .v .i{margin-left:2px}
+  .stat .m{font-size:12.5px; color:var(--ink-3); margin-top:3px}
+  table.drill{min-width:900px}
+  table.drill td{vertical-align:middle}
+  table.drill tr.open-able{cursor:pointer}
+  table.drill tr.d0 td{font-weight:650}
+  table.drill tr.an td{color:var(--ink-2); background:var(--surface-2)}
+  table.drill .tw{border:0; background:none; font:inherit; color:inherit; cursor:pointer; padding:0;
+                  display:inline-flex; align-items:center; gap:8px; text-align:left}
+  table.drill .tw:focus-visible{outline:2px solid var(--brand); outline-offset:3px; border-radius:3px}
+  table.drill .chev{display:inline-block; width:9px; color:var(--ink-3); transition:transform .12s}
+  table.drill .tw[aria-expanded="true"] .chev{transform:rotate(90deg)}
+  table.drill small{font-weight:400; color:var(--ink-3); margin-left:2px}
+  table.drill .mini{display:flex; height:8px; border-radius:4px; overflow:hidden}
+  table.drill .mini i{display:block}
+  table.drill .zero{color:var(--ink-3)}
+  table.drill .lnk{border:0; background:none; font:inherit; padding:0; cursor:pointer;
+                   color:var(--brand); font-weight:600; text-decoration:underline;
+                   text-decoration-color:rgba(0,65,150,.35); text-underline-offset:3px}
+  table.drill .lnk:hover{text-decoration-color:currentColor}
+  table.drill .lnk:focus-visible{outline:2px solid var(--brand); outline-offset:2px; border-radius:3px}
   .tile.sub .v .sw{width:10px; height:10px}
+  /* a row of tiles where one is the total and the others are its parts: a hairline says
+     where the whole stops and the breakdown starts, so the eye does not add the total to
+     the parts. Paired with the parts being a size down and carrying their share. */
+  .tsep{width:1px; height:42px; background:var(--line); flex:none; align-self:center; margin:0 -8px}
+  /* the share written beside a part, small and quiet: three shares that add to 100% are
+     what tells the reader these are slices of the figure on the left, not more of them */
+  .tile .pc{font-size:13px; color:var(--gray-2); font-weight:400}
   /* the tile figures stay in the ordinary ink, the label under each one names what it counts */
 
   .chart{width:100%; overflow:hidden}
@@ -126,6 +413,10 @@
   /* the two category lists sit under their own ring rather than spanning the half,
      so a name never ends up next to the other ring's figures */
   #h-cats-good-list, #h-cats-anom-list{max-width:330px; margin:10px auto 0}
+  /* the list is as wide as its longest row and no wider, so the figures sit against the
+     labels instead of being pushed to the far edge of the half column. max-content makes
+     it follow the wording, which matters once the page is translated */
+  #l-types{width:max-content; max-width:100%}
   .ringbox{display:flex; flex-direction:column; gap:10px}
   .rings{gap:0}
   .rings .ringbox{padding:0 26px}
@@ -245,8 +536,8 @@
   .typepick{margin-left:auto; display:inline-flex; align-items:center; gap:8px;
            font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3)}
   .typepick select{font-family:inherit; font-size:13px; letter-spacing:0; text-transform:none;
-                   color:var(--brand); font-weight:600; background:var(--surface);
-                   border:1px solid var(--brand); border-radius:6px; padding:5px 10px; cursor:pointer}
+                   color:var(--ink); font-weight:400; background:var(--surface);
+                   border:1px solid var(--field); border-radius:6px; padding:5px 10px; cursor:pointer}
   .typepick select:focus-visible{outline:2px solid var(--brand); outline-offset:2px}
   .kpichips{display:flex; flex-wrap:wrap; align-items:center; gap:10px}
   .kpichip{display:inline-flex; align-items:center; gap:9px; font-size:13px;
@@ -274,7 +565,8 @@
   .tablewrap{overflow-x:auto}
   table{border-collapse:collapse; width:100%; font-size:13px; min-width:640px}
   th,td{text-align:left; padding:9px 10px; border-bottom:1px solid var(--line-2); vertical-align:top}
-  th{font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-3); font-weight:600; white-space:nowrap}
+  th{font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:rgba(0,0,0,.64);
+     font-weight:600; white-space:nowrap; background:var(--surface-2)}
   td.num,th.num{text-align:right; font-variant-numeric:tabular-nums}
   td.nw{white-space:nowrap}
   tbody tr:last-child td{border-bottom:0}
@@ -288,6 +580,10 @@
   .empty{background:var(--surface-2); border:1px dashed var(--line); border-radius:6px;
          padding:14px; font-size:13px; color:var(--ink-2)}
   .footnote{font-size:12px; color:var(--ink-3)}
+  /* five definitions read faster as five lines than as one paragraph */
+  .defs{display:flex; flex-wrap:wrap; gap:3px 26px}
+  .defs > span{flex:0 1 auto; white-space:nowrap}
+  .defs b{color:var(--ink-2); font-weight:600}
   .later{display:flex; flex-wrap:wrap; gap:6px 12px; align-items:baseline; padding-bottom:10px; border-bottom:1px solid var(--line-2)}
   .later:last-child{border-bottom:0; padding-bottom:0}
   .later .what{font-weight:650; flex:1 1 200px; min-width:0}
@@ -297,7 +593,8 @@
 
 <div class="pagehead">
   <div class="inner">
-    <h1>Analytics</h1>
+    <h1>Analytics    <div style="margin:10px 0 0; padding:7px 12px; border-radius:6px; background:#fff7e8; border:1px solid #f0dcae; color:#8a5209; font-size:12.5px; font-weight:600">DRAFT. Bac a sable: on essaie ici, la maquette de reference ne bouge pas.</div>
+</h1>
     <nav class="tabs" aria-label="Analytics sections">
       <div class="tab">Work permit</div>
       <div class="tab">Compliance in intervention</div>
@@ -310,15 +607,38 @@
 
 <div class="wrap">
 
-  <div class="card filterbar" style="margin-bottom:0">
+  <div class="card filterbar" style="margin-bottom:18px">
     <div class="field"><label>Company</label><div class="fake-select">Select company <span class="caret">▾</span></div></div>
     <div class="field"><label>Site</label><div class="fake-select">Select site <span class="caret">▾</span></div></div>
-    <div class="field"><label>Period</label><div class="fake-select">01 to 30 Sep 2026 <span class="caret">▾</span></div></div>
+    <div class="field"><label for="p-from">Period, from</label>
+      <input class="dateinput" type="date" id="p-from" value="2026-09-01"></div>
+    <div class="field"><label for="p-to">To</label>
+      <input class="dateinput" type="date" id="p-to" value="2026-09-30"></div>
+    <div class="field savedfield"><label for="p-range">Shortcuts</label>
+      <select id="p-range" class="dateinput"></select>
+      <div class="savepop" id="p-pop" hidden>
+        <div class="poph">Save this period</div>
+        <label class="popl" for="p-name">Name</label>
+        <input type="text" id="p-name" class="dateinput" placeholder="e.g. Last quarter" maxlength="40">
+        <div class="popl" style="margin-top:10px">What should it remember?</div>
+        <label class="popr"><input type="radio" name="p-kind" value="rel" checked>
+          <span><b>A length</b>, counted back from the end date. Stays useful next month.</span></label>
+        <label class="popr"><input type="radio" name="p-kind" value="abs">
+          <span><b>These exact dates.</b> Always the same window, and it ages.</span></label>
+        <div class="popsaved" id="p-saved"></div>
+        <div class="popf">
+          <button type="button" class="poptxt" id="p-cancel">Cancel</button>
+          <button type="button" class="popgo" id="p-ok">Save</button>
+        </div>
+      </div></div>
+    <div class="kebab">
+      <button class="kebabbtn" type="button" id="pageacts" aria-haspopup="true" aria-expanded="false"
+              aria-label="Page actions">⋮</button>
+      <div class="menu" id="pageacts-menu" hidden><button type="button" disabled>Export to Excel</button></div>
+    </div>
   </div>
 
-  <div class="toolbar">
-    <button class="btn" type="button" disabled>Export to Excel</button>
-  </div>
+  <p class="periodnote" id="p-note"></p>
 
   <div class="view view-pjb">
   <!-- 1 · forms and outcome over the period -->
@@ -444,15 +764,6 @@
         <button type="button" class="key" data-s="gac" aria-pressed="true"><i class="sw gac"></i> GO <em>corrected</em></button>
         <button type="button" class="key" data-s="stop" aria-pressed="true"><i class="sw stop"></i> STOP</button>
       </div>
-      <details class="values">
-        <summary><span>Show the values</span><span class="pill warn" style="margin-left:9px" title="Should have: the data may not be available for the first release, kept for a later one.">Should have</span></summary>
-        <div class="tablewrap">
-          <table>
-            <thead><tr><th id="th-dim">Company</th><th class="num">Forms</th><th class="num">GO</th><th class="num">GO <em>corrected</em></th><th class="num">STOP</th></tr></thead>
-            <tbody id="tb-compare"></tbody>
-          </table>
-        </div>
-      </details>
     </section>
   </div>
 
@@ -461,9 +772,16 @@
   <!-- 3 · HSE Observation -->
   <div class="view view-hse" hidden>
 
+  <!-- the tab is in two sections since 20 November. Section 1, HSE Observation: what was
+       reported. Section 2, Action plan: what became of it. -->
+  <h2 class="sect">HSE Observation</h2>
+  <!-- the period rule, moved on 30 November from under "Anomalies and action plans" to the top
+       of the tab, so it is read before every figure -->
+  <p class="panel-sub" style="margin:-6px 0 18px">All figures below are based on the anomalies submitted and the actions created during the chosen period.</p>
+
   <div class="grid">
     <section class="card panel">
-      <div class="panel-head"><h3>Number of observations</h3><label class="typepick">Type <select id="pick-h-daily"><option value="bars" selected>Stacked bars</option><option value="grouped">Grouped bars</option><option value="line">Lines</option><option value="area">Stacked areas</option></select></label></div>
+      <div class="panel-head"><h3>Number of observations submitted</h3><label class="typepick">Type <select id="pick-h-daily"><option value="bars" selected>Stacked bars</option><option value="grouped">Grouped bars</option><option value="line">Lines</option><option value="area">Stacked areas</option></select></label></div>
       <p class="panel-sub">Every HSE observation submitted over the period, split between good practice and anomaly. Click a figure below to filter the chart.</p>
       <div class="controls">
         <div class="seg" id="h-seg-vol" role="group" aria-label="Measure">
@@ -497,6 +815,22 @@
     </section>
   </div>
 
+  <!-- 17 December: renamed "Action plan", it now holds the anomalies and the good practices -->
+  <h2 class="sect second">Action Plan <span class="gpnew" data-gpnew="&lt;strong&gt;New with the good practices&lt;/strong&gt;&lt;br&gt;This section was called &quot;Anomalies and action plans&quot;. It now holds the anomalies and the good practices." aria-label="Added with the good practices">💡</span></h2>
+
+  <!-- the time an anomaly spends in a status, as plain figures at the top of the section.
+       Same logic as the row of cards on the Work permit tab: one card per status, an
+       average, an "i" that explains it. Replaces the Processing time block. -->
+  <!-- 17 December: the same four durations for the good practices, switched by a toggle -->
+  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin:0 0 12px">
+    <h4 class="ring-h btitle" style="margin:0"><span id="h-top-title">Processing time of an Anomaly</span> <span class="gpnew" data-gpnew="&lt;strong&gt;New with the good practices&lt;/strong&gt;&lt;br&gt;The switch shows the same four durations for the good practices." aria-label="Added with the good practices">💡</span><span class="p2new" data-gpnew="&lt;strong&gt;Phase 2&lt;/strong&gt;&lt;br&gt;The four processing-time cards, for the anomalies and the good practices." aria-label="Phase 2">🚀 P2</span></h4>
+  </div>
+  <div class="seg kind ftabs" id="h-top-kind" role="group" aria-label="Kind of observation">
+    <button type="button" data-v="anom" aria-pressed="true"><i class="sw" style="background:var(--obs-anom)"></i>Anomaly</button>
+    <button type="button" data-v="good" aria-pressed="false"><i class="sw" style="background:var(--obs-good)"></i>Good practice</button>
+  </div>
+  <div class="card ftabs-body"><div class="statrow" id="h-top"></div></div>
+
   <div class="grid">
     <section class="card panel">
       <div class="panel-head"><h3>Anomalies by Golden Rules</h3></div>
@@ -507,16 +841,115 @@
     </section>
   </div>
 
-
+  <!-- 5 · what becomes of an anomaly, once the manager has it in hand -->
   <div class="grid">
     <section class="card panel">
-      <div class="panel-head"><h3>Comparison of results</h3><label class="typepick">Type <select id="pick-h-cmp"><option value="stacked" selected>Stacked bars</option><option value="grouped">Grouped bars</option><option value="table">Table</option></select></label></div>
-      <p class="panel-sub">How observations break down across companies, sites and workspaces.</p>
+      <div class="panel-head"><h3 id="h-st-title">Observations by status</h3><span class="p2new" data-gpnew="&lt;strong&gt;Phase 2&lt;/strong&gt;&lt;br&gt;The statuses of the observations, for the anomalies and the good practices, with the gap against the previous period." aria-label="Phase 2">🚀 P2</span><span class="gpnew" data-gpnew="&lt;strong&gt;New with the good practices&lt;/strong&gt;&lt;br&gt;One card for both trees: the switch shows the anomalies or the good practices. The title was &quot;Anomalies by status&quot;." aria-label="Added with the good practices">💡</span><span class="pill">New</span><span class="pill warn" title="Phase 2: parked in the reference mockup. Kept visible here so we can keep working on it.">Phase 2</span></div>
+      <p class="panel-sub" id="h-st-sub">Statuses of the Anomaly forms in the selected period, as they stand at the end of that period.</p>
+      <!-- 17 December: anomalies and good practices in one card, switched by a toggle -->
+      <div class="controls">
+        <div class="seg kind ftabs" id="h-st-kind" role="group" aria-label="Kind of observation" style="flex:1 1 100%">
+          <button type="button" data-v="anom" aria-pressed="true"><i class="sw" style="background:var(--obs-anom)"></i>Anomaly</button>
+          <button type="button" data-v="good" aria-pressed="false"><i class="sw" style="background:var(--obs-good)"></i>Good practice</button>
+        </div>
+      </div>
+      <!-- the layout toggle was removed on 25 November: the tree was chosen. The other
+           layouts (nest, branch, cards, bar, all) are still in drawStatus. -->
+      <div class="flowbox" id="h-st-flow"></div>
+      <div class="flowbox" id="h-gp-flow" hidden></div>
+    </section>
+  </div>
+
+  <!-- 6 · the actions those anomalies gave. Called Corrective actions until 20 November:
+       on the platform corrective is only one of three types of action.
+       Removed on 23 November at Ghita's request. Kept in the file like the others,
+       delete the display:none to bring it back. -->
+  <div class="grid" style="display:none">
+    <section class="card panel">
+      <div class="panel-head"><h3>Actions</h3><span class="pill">New</span><span class="pill warn" title="Phase 2: parked in the reference mockup. Kept visible here so we can keep working on it.">Phase 2</span></div>
+      <p class="panel-sub">One anomaly can give several actions, each with its own owner and its own state. Open a row to reach the anomalies behind a figure.</p>
+      <div class="controls">
+        <div class="seg" id="h-ap-ctx" role="group" aria-label="Who is looking">
+          <button type="button" data-v="hq" aria-pressed="true">Head office view</button>
+          <button type="button" data-v="sub" aria-pressed="false">Subsidiary view</button>
+        </div>
+        <div class="seg" id="h-ap-prio" role="group" aria-label="Priority">
+          <button type="button" data-v="all" aria-pressed="true">All priorities</button>
+          <button type="button" data-v="High" aria-pressed="false">High</button>
+          <button type="button" data-v="Medium" aria-pressed="false">Medium</button>
+          <button type="button" data-v="Low" aria-pressed="false">Low</button>
+        </div>
+        <span class="footnote" style="align-self:center">Mockup only: in the product, head office or subsidiary follows the signed-in user.</span>
+      </div>
+      <div class="tiles" id="h-ap-banner"></div>
+      <div class="footnote" style="margin-bottom:-6px">By type of action</div>
+      <div class="tiles" id="h-ap-types"></div>
+      <div class="tablewrap"><table class="drill" id="h-ap-drill"></table></div>
+      <div class="keys" id="h-ap-keys"></div>
+      <!-- the chart by site, replaced on 17 November by the drill-down table above, which
+           carries the same figures per site. Delete the display:none to bring it back. -->
+      <div class="chart" id="h-ap-sites" data-h="230" style="display:none"></div>
+      <p class="footnote" id="h-ap-note"></p>
+    </section>
+  </div>
+
+  <!-- 7 · how long an anomaly waits before a manager handles it.
+       Hidden on 19 November on request: the distribution bar is replaced by plain figures,
+       median and average, written at the top of the Corrective actions block above. Kept in
+       the file like the others, delete the display:none to bring it back. -->
+  <div class="grid" style="display:none">
+    <section class="card panel">
+      <div class="panel-head"><h3>Processing time of anomalies</h3><span class="pill">New</span><span class="pill warn" title="Phase 2: parked in the reference mockup. Kept visible here so we can keep working on it.">Phase 2</span></div>
+      <p class="panel-sub">From the submission of an anomaly to the moment the HSE observation manager handles it.</p>
+      <div class="tiles" id="h-hd-banner"></div>
+      <div class="sbar" id="h-hd-bar" style="margin-top:12px"></div>
+      <div class="keys" id="h-hd-keys" style="margin-top:11px"></div>
+      <p class="footnote" id="h-hd-note"></p>
+    </section>
+  </div>
+
+  <!-- 8 · the blind spot: without a due date an action can never be late.
+       Hidden on request on 13 November, kept in the file like the others: delete the
+       display:none below to switch it back on. Data, drawing and figures untouched.
+       Two things were still open on it when it was hidden, and they are not lost:
+       the whole block rests on a due date the action plan workflow does not define,
+       and its four tiles change object halfway through the row, actions then anomalies,
+       with nothing on screen to say so. -->
+  <div class="grid" style="display:none">
+    <section class="card panel">
+      <div class="panel-head"><h3>Without a due date</h3><span class="pill">New</span><span class="pill warn" title="Phase 2: parked in the reference mockup. Kept visible here so we can keep working on it.">Phase 2</span><span class="pill warn" title="The whole block rests on a due date on the corrective action. The action plan workflow does not define one yet. Kept on screen as a reminder to settle it.">Waiting on the workflow</span></div>
+      <p class="panel-sub">A due date sits on the action, never on the anomaly. Nothing can be overdue without one, so these actions stay out of every lateness figure, however long they wait.</p>
+      <div class="tiles" id="h-nd-banner"></div>
+      <p class="footnote" id="h-nd-note"></p>
+    </section>
+  </div>
+
+  <!-- 9 · reminders: parked on request on 3 November, kept in the file so it can be
+       switched back on by deleting the display:none below. Its data, its drawing and its
+       figures are untouched. -->
+  <div class="grid" style="display:none">
+    <section class="card panel">
+      <div class="panel-head"><h3>Reminders sent on an action</h3><span class="pill">New</span><span class="pill warn" title="Phase 2: parked in the reference mockup. Kept visible here so we can keep working on it.">Phase 2</span></div>
+      <p class="panel-sub">How many times the platform had to come back to the owner of an action. A reminder is something the platform did, where lateness exists only once somebody has set a due date.</p>
+      <div class="tiles" id="h-rm-banner"></div>
+      <div class="sbar" id="h-rm-bar" style="margin-top:12px"></div>
+      <div class="keys" id="h-rm-keys" style="margin-top:11px"></div>
+      <p class="footnote" id="h-rm-note"></p>
+    </section>
+  </div>
+
+  <!-- 10 · the comparison closes the tab: it cuts everything above by company, site and workspace -->
+  <div class="grid">
+    <section class="card panel">
+      <div class="panel-head"><h3>Comparison of results</h3><label class="typepick">Type <select id="pick-h-cmp"><option value="stacked" selected>Stacked bars</option><option value="grouped">Grouped bars</option></select></label></div>
+      <p class="panel-sub">How observations break down across companies and sites.</p>
       <div class="controls">
         <div class="seg" id="h-seg-dim" role="group" aria-label="Dimension">
           <button type="button" data-v="companies" aria-pressed="true">By company</button>
           <button type="button" data-v="sites" aria-pressed="false">By site</button>
-          <button type="button" data-v="workspaces" aria-pressed="false">By workspace</button>
+          <!-- By workspace removed on 17 November after the team review: out of scope for the
+               subsidiaries, and it duplicates files that already exist. The workspaces rows
+               are still in the data, so the button can come back without touching anything else. -->
         </div>
         <div class="seg" id="h-seg-msr" role="group" aria-label="Measure">
           <button type="button" data-v="volume" aria-pressed="true">By volume</button>
@@ -549,7 +982,7 @@
         <button type="button" class="kpichip old" aria-pressed="false"><i class="dot" style="background:#94a3b8"></i><span>Prejob briefing</span><span class="pill keep">Old</span><i class="box">✓</i></button>
         <button type="button" class="kpichip old on" aria-pressed="true"><i class="dot" style="background:#0E7C5A"></i><span>Safety green light</span><span class="pill keep">Old</span><i class="box">✓</i></button>
       </div>
-      <p class="kpicount" id="x-count"><b>2</b> selected · min. 2 required</p>
+      <p class="kpicount" id="x-count"><b>2</b> selected · Min. 2 required</p>
 
       <h4 class="ring-h" style="margin-top:10px">Volume per KPI</h4>
       <p class="footnote">Total submissions for the selected period, grouped by KPI.</p>
@@ -593,12 +1026,14 @@
 
 <script>
 (function(){
-  var D = { "period": {"label": "01 to 30 Sep 2026","days": 30 }, "outcome": {"all": { "go": 268, "gac": 63, "stop": 17, "total": 348},"alone": { "go": 119, "gac": 18, "stop": 4, "total": 141},"accompanied": { "go": 149, "gac": 45, "stop": 13, "total": 207} }, "submitted": {"all": 348,"alone": 141,"accompanied": 207 }, "companies": {"alone": [ {"name": "Company A","go": 41,"gac": 4,"stop": 0,"total": 45,"detection": 8.9 }, {"name": "Company B","go": 26,"gac": 5,"stop": 2,"total": 33,"detection": 21.2 }, {"name": "Company C","go": 21,"gac": 4,"stop": 1,"total": 26,"detection": 19.2 }, {"name": "Company D","go": 18,"gac": 3,"stop": 1,"total": 22,"detection": 18.2 }, {"name": "Company E","go": 13,"gac": 2,"stop": 0,"total": 15,"detection": 13.3 }],"accompanied": [ {"name": "Company A","go": 55,"gac": 10,"stop": 2,"total": 67,"detection": 17.9 }, {"name": "Company B","go": 35,"gac": 14,"stop": 4,"total": 53,"detection": 34.0 }, {"name": "Company C","go": 27,"gac": 10,"stop": 4,"total": 41,"detection": 34.1 }, {"name": "Company D","go": 21,"gac": 8,"stop": 2,"total": 31,"detection": 32.3 }, {"name": "Company E","go": 11,"gac": 3,"stop": 1,"total": 15,"detection": 26.7 }],"all": [ {"name": "Company A","go": 96,"gac": 14,"stop": 2,"total": 112,"detection": 14.3 }, {"name": "Company B","go": 61,"gac": 19,"stop": 6,"total": 86,"detection": 29.1 }, {"name": "Company C","go": 48,"gac": 14,"stop": 5,"total": 67,"detection": 28.4 }, {"name": "Company D","go": 39,"gac": 11,"stop": 3,"total": 53,"detection": 26.4 }, {"name": "Company E","go": 24,"gac": 5,"stop": 1,"total": 30,"detection": 20.0 }] }, "sites": {"alone": [ {"name": "Site 1 (Depot)","go": 39,"gac": 5,"stop": 1,"total": 45,"detection": 13.3 }, {"name": "Site 2 (Terminal)","go": 33,"gac": 6,"stop": 2,"total": 41,"detection": 19.5 }, {"name": "Site 3 (Plant)","go": 27,"gac": 4,"stop": 1,"total": 32,"detection": 15.6 }, {"name": "Site 4 (Field)","go": 20,"gac": 3,"stop": 0,"total": 23,"detection": 13.0 }],"accompanied": [ {"name": "Site 1 (Depot)","go": 49,"gac": 12,"stop": 3,"total": 64,"detection": 23.4 }, {"name": "Site 2 (Terminal)","go": 41,"gac": 15,"stop": 5,"total": 61,"detection": 32.8 }, {"name": "Site 3 (Plant)","go": 34,"gac": 11,"stop": 3,"total": 48,"detection": 29.2 }, {"name": "Site 4 (Field)","go": 25,"gac": 7,"stop": 2,"total": 34,"detection": 26.5 }],"all": [ {"name": "Site 1 (Depot)","go": 88,"gac": 17,"stop": 4,"total": 109,"detection": 19.3 }, {"name": "Site 2 (Terminal)","go": 74,"gac": 21,"stop": 7,"total": 102,"detection": 27.5 }, {"name": "Site 3 (Plant)","go": 61,"gac": 15,"stop": 4,"total": 80,"detection": 23.8 }, {"name": "Site 4 (Field)","go": 45,"gac": 10,"stop": 2,"total": 57,"detection": 21.1 }] }, "workspaces": {"alone": [ {"name": "Workspace A","go": 90,"gac": 12,"stop": 2,"total": 104,"detection": 13.5 }, {"name": "Workspace B","go": 29,"gac": 6,"stop": 2,"total": 37,"detection": 21.6 }],"accompanied": [ {"name": "Workspace A","go": 111,"gac": 32,"stop": 9,"total": 152,"detection": 27.0 }, {"name": "Workspace B","go": 38,"gac": 13,"stop": 4,"total": 55,"detection": 30.9 }],"all": [ {"name": "Workspace A","go": 201,"gac": 44,"stop": 11,"total": 256,"detection": 21.5 }, {"name": "Workspace B","go": 67,"gac": 19,"stop": 6,"total": 92,"detection": 27.2 }] }, "entry": {"alone": { "start": 112, "already_started": 9, "standalone": 20},"accompanied": { "start": 177, "already_started": 13, "standalone": 17},"all": { "start": 289, "already_started": 22, "standalone": 37} }, "permit": {"alone": { "epermit": 90, "paper": 22},"accompanied": { "epermit": 141, "paper": 36},"all": { "epermit": 231, "paper": 58} }, "funnel": {"alone": { "self": 18, "initiator": 0, "maintained": 4, "raised": 22},"accompanied": { "self": 38, "initiator": 7, "maintained": 13, "raised": 58},"all": { "self": 56, "initiator": 7, "maintained": 17, "raised": 80} }, "actions": {"alone": { "total": 18, "photo": 9, "written": 15},"accompanied": { "total": 45, "photo": 25, "written": 36},"all": { "total": 63, "photo": 34, "written": 51} }, "pjb_substance": {"Attestation only, nothing written": 128,"Partly written": 34,"All four fields written": 45 }, "initiator": {"escalated": 20,"overridden": 7,"upheld": 13 }, "initiators": [{ "name": "Initiator A", "escalated": 9, "overrides": 3, "rate": 33.3},{ "name": "Initiator B", "escalated": 4, "overrides": 2, "rate": 50.0},{ "name": "Initiator C", "escalated": 3, "overrides": 1, "rate": 33.3},{ "name": "Initiator D", "escalated": 4, "overrides": 1, "rate": 25.0} ], "categories": {"alone": [ {"name": "Equipment or tool defect","self": 4,"initiator": 0,"maintained": 1,"total": 5,"ref": "PJB-2026-0400","example": "Gas detector past its calibration date","action": "Replaced with a calibrated unit from the store" }, {"name": "Access or work area not secured","self": 3,"initiator": 0,"maintained": 1,"total": 4,"ref": "PJB-2026-0437","example": "Ladder footing unstable on loose gravel","action": "Repositioned on a steel plate, second person footing the ladder" }, {"name": "Missing or wrong PPE","self": 3,"initiator": 0,"maintained": 0,"total": 3,"ref": "PJB-2026-0474","example": "Two crew members without cut-resistant gloves","action": "Gloves collected from the store before start" }, {"name": "Energy isolation not confirmed","self": 2,"initiator": 0,"maintained": 1,"total": 3,"ref": "PJB-2026-0511","example": "Pump isolation not confirmed on the line","action": "Isolation verified with the control room, lock applied" }, {"name": "Weather or ground conditions","self": 1,"initiator": 0,"maintained": 1,"total": 2,"ref": "PJB-2026-0548","example": "Access road washed out after overnight rain","action": "Alternative access route used" }, {"name": "Lighting insufficient","self": 2,"initiator": 0,"maintained": 0,"total": 2,"ref": "PJB-2026-0585","example": "Lighting insufficient in the work area","action": "Portable lighting installed" }, {"name": "Adjacent activity not coordinated","self": 1,"initiator": 0,"maintained": 0,"total": 1,"ref": "PJB-2026-0622","example": "Adjacent hot work in progress with no barrier in place","action": "Hot work paused and a barrier installed before start" }, {"name": "Labelling or documentation mismatch","self": 1,"initiator": 0,"maintained": 0,"total": 1,"ref": "PJB-2026-0659","example": "Valve labelling does not match the isolation drawing","action": "Line identified with the control room and re-tagged" }, {"name": "Gas or atmosphere check missing","self": 1,"initiator": 0,"maintained": 0,"total": 1,"ref": "PJB-2026-0696","example": "Atmosphere not tested before entry","action": "Reading taken and logged before entry" }],"accompanied": [ {"name": "Equipment or tool defect","self": 8,"initiator": 2,"maintained": 2,"total": 12,"ref": "PJB-2026-0400","example": "Gas detector past its calibration date","action": "Replaced with a calibrated unit from the store" }, {"name": "Access or work area not secured","self": 6,"initiator": 1,"maintained": 3,"total": 10,"ref": "PJB-2026-0437","example": "Ladder footing unstable on loose gravel","action": "Repositioned on a steel plate, second person footing the ladder" }, {"name": "Missing or wrong PPE","self": 7,"initiator": 1,"maintained": 1,"total": 9,"ref": "PJB-2026-0474","example": "Two crew members without cut-resistant gloves","action": "Gloves collected from the store before start" }, {"name": "Energy isolation not confirmed","self": 4,"initiator": 1,"maintained": 2,"total": 7,"ref": "PJB-2026-0511","example": "Pump isolation not confirmed on the line","action": "Isolation verified with the control room, lock applied" }, {"name": "Weather or ground conditions","self": 3,"initiator": 0,"maintained": 3,"total": 6,"ref": "PJB-2026-0548","example": "Access road washed out after overnight rain","action": "Alternative access route used" }, {"name": "Lighting insufficient","self": 3,"initiator": 1,"maintained": 0,"total": 4,"ref": "PJB-2026-0585","example": "Lighting insufficient in the work area","action": "Portable lighting installed" }, {"name": "Adjacent activity not coordinated","self": 3,"initiator": 0,"maintained": 1,"total": 4,"ref": "PJB-2026-0622","example": "Adjacent hot work in progress with no barrier in place","action": "Hot work paused and a barrier installed before start" }, {"name": "Labelling or documentation mismatch","self": 2,"initiator": 0,"maintained": 1,"total": 3,"ref": "PJB-2026-0659","example": "Valve labelling does not match the isolation drawing","action": "Line identified with the control room and re-tagged" }, {"name": "Gas or atmosphere check missing","self": 1,"initiator": 1,"maintained": 0,"total": 2,"ref": "PJB-2026-0696","example": "Atmosphere not tested before entry","action": "Reading taken and logged before entry" }, {"name": "Other, uncategorised","self": 1,"initiator": 0,"maintained": 0,"total": 1,"ref": "PJB-2026-0733","example": "Task scope differs from what was briefed","action": "Scope confirmed with the supervisor before start" }],"all": [ {"name": "Equipment or tool defect","self": 12,"initiator": 2,"maintained": 3,"total": 17,"ref": "PJB-2026-0400","example": "Gas detector past its calibration date","action": "Replaced with a calibrated unit from the store" }, {"name": "Access or work area not secured","self": 9,"initiator": 1,"maintained": 4,"total": 14,"ref": "PJB-2026-0437","example": "Ladder footing unstable on loose gravel","action": "Repositioned on a steel plate, second person footing the ladder" }, {"name": "Missing or wrong PPE","self": 10,"initiator": 1,"maintained": 1,"total": 12,"ref": "PJB-2026-0474","example": "Two crew members without cut-resistant gloves","action": "Gloves collected from the store before start" }, {"name": "Energy isolation not confirmed","self": 6,"initiator": 1,"maintained": 3,"total": 10,"ref": "PJB-2026-0511","example": "Pump isolation not confirmed on the line","action": "Isolation verified with the control room, lock applied" }, {"name": "Weather or ground conditions","self": 4,"initiator": 0,"maintained": 4,"total": 8,"ref": "PJB-2026-0548","example": "Access road washed out after overnight rain","action": "Alternative access route used" }, {"name": "Lighting insufficient","self": 5,"initiator": 1,"maintained": 0,"total": 6,"ref": "PJB-2026-0585","example": "Lighting insufficient in the work area","action": "Portable lighting installed" }, {"name": "Adjacent activity not coordinated","self": 4,"initiator": 0,"maintained": 1,"total": 5,"ref": "PJB-2026-0622","example": "Adjacent hot work in progress with no barrier in place","action": "Hot work paused and a barrier installed before start" }, {"name": "Labelling or documentation mismatch","self": 3,"initiator": 0,"maintained": 1,"total": 4,"ref": "PJB-2026-0659","example": "Valve labelling does not match the isolation drawing","action": "Line identified with the control room and re-tagged" }, {"name": "Gas or atmosphere check missing","self": 2,"initiator": 1,"maintained": 0,"total": 3,"ref": "PJB-2026-0696","example": "Atmosphere not tested before entry","action": "Reading taken and logged before entry" }, {"name": "Other, uncategorised","self": 1,"initiator": 0,"maintained": 0,"total": 1,"ref": "PJB-2026-0733","example": "Task scope differs from what was briefed","action": "Scope confirmed with the supervisor before start" }] }, "top_n": 10, "daily": {"alone": { "go": [4,5,5,6,5,5,2,4,6,5,5,3,4,3,4,4,2,3,3,5,5,3,5,3,4,3,2,5,3,3 ], "gac": [1,1,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,1,0,1,1,0,1,1,0,1,1,0,1,0 ], "stop": [0,0,0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0 ]},"accompanied": { "go": [5,4,4,4,3,4,6,7,4,3,7,5,5,4,6,7,5,5,3,7,3,5,7,3,6,7,6,6,3,5 ], "gac": [1,2,1,1,2,2,2,1,1,2,1,1,1,1,1,2,2,2,1,1,1,1,2,2,1,2,2,2,2,2 ], "stop": [0,1,0,0,1,1,0,1,0,0,0,0,0,0,0,1,0,1,0,0,1,1,0,1,1,1,1,1,0,0 ]},"all": { "go": [9,9,9,10,8,9,8,11,10,8,12,8,9,7,10,11,7,8,6,12,8,8,12,6,10,10,8,11,6,8 ], "gac": [2,3,1,2,3,3,2,2,2,3,2,1,2,1,1,2,2,3,1,2,2,1,3,3,1,3,3,2,3,2 ], "stop": [0,1,0,0,1,1,0,1,0,1,0,0,1,1,0,1,0,1,0,0,1,1,0,2,1,1,1,1,0,0 ]} }, "daily_labels": ["01 Sep","02 Sep","03 Sep","04 Sep","05 Sep","06 Sep","07 Sep","08 Sep","09 Sep","10 Sep","11 Sep","12 Sep","13 Sep","14 Sep","15 Sep","16 Sep","17 Sep","18 Sep","19 Sep","20 Sep","21 Sep","22 Sep","23 Sep","24 Sep","25 Sep","26 Sep","27 Sep","28 Sep","29 Sep","30 Sep" ], "permit_daily": {"epermit": [ 8, 10, 7, 8, 8, 8, 6, 9, 8, 7, 9, 6, 7, 5, 7, 9, 6, 8, 4, 10, 8, 7, 10, 7, 8, 10, 8, 10, 6, 7],"paper": [ 1, 1, 1, 2, 2, 3, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 1, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1] }, "hse": {"submitted": 212,"good": 128,"anom": 84,"daily": { "good": [4,4,3,4,1,3,5,3,6,3,4,5,3,4,9,4,4,4,5,5,6,6,4,4,2,2,4,6,5,6 ], "anom": [3,2,5,2,2,2,4,2,2,3,4,2,2,4,4,3,2,3,3,1,4,3,2,5,3,2,2,3,3,2 ]},"entry": { "during": 97, "standalone": 115},"actions": { "with_action": 61},"stopcard": { "used": 37, "daily": [1,1,2,1,1,1,2,1,1,1,2,1,1,2,2,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1 ], "rules": [{ "name": "Risky situations", "anom": 26, "stop": 7},{ "name": "Traffic", "anom": 14, "stop": 3},{ "name": "Body Mechanics & Tools", "anom": 18, "stop": 7},{ "name": "PPE", "anom": 9, "stop": 3},{ "name": "Work permit", "anom": 7, "stop": 3},{ "name": "Lifting operations", "anom": 11, "stop": 5},{ "name": "Energized Systems", "anom": 15, "stop": 4},{ "name": "Confined spaces", "anom": 8, "stop": 5},{ "name": "Excavation work", "anom": 10, "stop": 2},{ "name": "Work at height", "anom": 21, "stop": 8},{ "name": "Hot works", "anom": 13, "stop": 4},{ "name": "Line of danger", "anom": 6, "stop": 2} ], "categories": [{ "name": "Health", "anom": 22, "stop": 7},{ "name": "Safety", "anom": 63, "stop": 32},{ "name": "Security", "anom": 19, "stop": 7},{ "name": "Environment", "anom": 16, "stop": 5} ], "companies": [{ "name": "Company A", "anom": 22, "stop": 10},{ "name": "Company B", "anom": 19, "stop": 8},{ "name": "Company C", "anom": 16, "stop": 7},{ "name": "Company D", "anom": 15, "stop": 7},{ "name": "Company E", "anom": 12, "stop": 5} ], "sites": [{ "name": "Site 1 (Depot)", "anom": 24, "stop": 11},{ "name": "Site 2 (Terminal)", "anom": 21, "stop": 9},{ "name": "Site 3 (Plant)", "anom": 22, "stop": 10},{ "name": "Site 4 (Field)", "anom": 17, "stop": 7} ], "workspaces": [{ "name": "Workspace A", "anom": 51, "stop": 22},{ "name": "Workspace B", "anom": 33, "stop": 15} ], "entry": {"anom_during": 41,"stop_during": 18 }, "actions": {"stop_with_action": 29 }},"rules": [ {"name": "Risky situations","anom": 26,"situations": { "rows": [{ "name": "Smoking or vaping outside the authorised areas", "anom": 7},{ "name": "Worker or driver under the influence of alcohol or drugs", "anom": 6},{ "name": "Degraded situation left unsecured and unreported", "anom": 5},{ "name": "Risks not identified before a non routine or complex operation", "anom": 4},{ "name": "Start and stop instructions for equipment not followed", "anom": 3} ], "unspecified": 3, "compliant": 4} }, {"name": "Traffic","anom": 14,"situations": { "rows": [{ "name": "Vehicle condition not checked before use", "anom": 2},{ "name": "Seatbelt not fastened", "anom": 2},{ "name": "Speeding or driving unsuited to road conditions", "anom": 2},{ "name": "Use of a communication device while driving", "anom": 2},{ "name": "Driving time or journey management plan not respected", "anom": 2},{ "name": "Pedestrian or cyclist traveling outside designated routes", "anom": 2},{ "name": "Handrail not held when taking the stairs", "anom": 2} ], "unspecified": 1, "compliant": 2} }, {"name": "Body Mechanics & Tools","anom": 18,"situations": { "rows": [{ "name": "Manual handling beyond the allowed load", "anom": 5},{ "name": "Tool not suited to the task", "anom": 5},{ "name": "Damaged or modified tool kept in service", "anom": 4},{ "name": "Working posture at risk", "anom": 3} ], "unspecified": 2, "compliant": 3} }, {"name": "PPE","anom": 9,"situations": { "rows": [{ "name": "Helmet not worn in the required zone", "anom": 3},{ "name": "Eye protection missing", "anom": 3},{ "name": "Gloves not suited to the product handled", "anom": 2},{ "name": "Hearing protection not worn", "anom": 1} ], "unspecified": 1, "compliant": 1} }, {"name": "Work permit","anom": 7,"situations": { "rows": [{ "name": "Pre-job briefing not signed", "anom": 2},{ "name": "Safety Green Light not done", "anom": 2},{ "name": "No stop, risk reassessment or supervisor notification when conditions changed", "anom": 2} ], "unspecified": 1, "compliant": 1} }, {"name": "Lifting operations","anom": 11,"situations": { "rows": [{ "name": "Load passing over people", "anom": 3},{ "name": "Sling or accessory not checked", "anom": 3},{ "name": "Exclusion zone not marked", "anom": 2},{ "name": "Lifting plan missing", "anom": 2} ], "unspecified": 1, "compliant": 2} }, {"name": "Energized Systems","anom": 15,"situations": { "rows": [{ "name": "Isolation not verified before work", "anom": 5},{ "name": "Lock out tag out not applied", "anom": 4},{ "name": "Stored energy not released", "anom": 3},{ "name": "Live work without authorisation", "anom": 2} ], "unspecified": 2, "compliant": 2} }, {"name": "Confined spaces","anom": 8,"situations": { "rows": [{ "name": "No permit and/or confined-space entry certificate", "anom": 1},{ "name": "No verification of isolation from energy and/or fluid sources", "anom": 1},{ "name": "No respiratory protection when required", "anom": 1},{ "name": "No rescue plan", "anom": 1},{ "name": "Atmosphere not tested prior to intervention", "anom": 1},{ "name": "No atmosphere monitoring", "anom": 1},{ "name": "No entry/exit supervision", "anom": 1},{ "name": "Unauthorized entry", "anom": 1} ], "unspecified": 1, "compliant": 1} }, {"name": "Excavation work","anom": 10,"situations": { "rows": [{ "name": "No safe access when the excavation is deeper than 1.3 m (4 ft)", "anom": 3},{ "name": "No shoring or sloping of the walls", "anom": 3},{ "name": "Underground networks not located before digging", "anom": 2},{ "name": "Spoil stored at the edge of the excavation", "anom": 1} ], "unspecified": 1, "compliant": 2} }, {"name": "Work at height","anom": 21,"situations": { "rows": [{ "name": "Harness not clipped", "anom": 7},{ "name": "Guardrail missing or incomplete", "anom": 6},{ "name": "Ladder used as a work platform", "anom": 5},{ "name": "Tools not secured against dropping", "anom": 3} ], "unspecified": 2, "compliant": 3} }, {"name": "Hot works","anom": 13,"situations": { "rows": [{ "name": "No hot work permit", "anom": 4},{ "name": "Flammable substance or ignition source nearby", "anom": 3},{ "name": "No written authorization before starting hot work", "anom": 2},{ "name": "Gas test not performed in the hazardous area", "anom": 2},{ "name": "No continuous gas monitoring in the hazardous area", "anom": 2} ], "unspecified": 1, "compliant": 2} }, {"name": "Line of danger","anom": 6,"situations": { "rows": [{ "name": "Positioned in the path of a pressure release", "anom": 1},{ "name": "Positioned in the path of a dropped object", "anom": 1},{ "name": "No safety barriers or exclusion zones", "anom": 1},{ "name": "Loose objects not secured", "anom": 1},{ "name": "No respect of safety barriers or exclusion zones", "anom": 1} ], "unspecified": 1, "compliant": 1} }],"categories": [ {"name": "Health","good": 41,"anom": 22,"total": 63 }, {"name": "Safety","good": 96,"anom": 63,"total": 159 }, {"name": "Security","good": 33,"anom": 19,"total": 52 }, {"name": "Environment","good": 28,"anom": 16,"total": 44 }],"companies": [ {"name": "Company A","good": 38,"anom": 22,"total": 60 }, {"name": "Company B","good": 29,"anom": 19,"total": 48 }, {"name": "Company C","good": 27,"anom": 16,"total": 43 }, {"name": "Company D","good": 23,"anom": 15,"total": 38 }, {"name": "Company E","good": 11,"anom": 12,"total": 23 }],"sites": [ {"name": "Site 1 (Depot)","good": 41,"anom": 24,"total": 65 }, {"name": "Site 2 (Terminal)","good": 34,"anom": 21,"total": 55 }, {"name": "Site 3 (Plant)","good": 30,"anom": 22,"total": 52 }, {"name": "Site 4 (Field)","good": 23,"anom": 17,"total": 40 }],"workspaces": [ {"name": "Workspace A","good": 86,"anom": 51,"total": 137 }, {"name": "Workspace B","good": 42,"anom": 33,"total": 75 }] }};
+  var D = { "period": {"label": "01 to 30 Sep 2026","days": 30 }, "outcome": {"all": { "go": 268, "gac": 63, "stop": 17, "total": 348},"alone": { "go": 119, "gac": 18, "stop": 4, "total": 141},"accompanied": { "go": 149, "gac": 45, "stop": 13, "total": 207} }, "submitted": {"all": 348,"alone": 141,"accompanied": 207 }, "companies": {"alone": [ {"name": "Company A","go": 41,"gac": 4,"stop": 0,"total": 45,"detection": 8.9 }, {"name": "Company B","go": 26,"gac": 5,"stop": 2,"total": 33,"detection": 21.2 }, {"name": "Company C","go": 21,"gac": 4,"stop": 1,"total": 26,"detection": 19.2 }, {"name": "Company D","go": 18,"gac": 3,"stop": 1,"total": 22,"detection": 18.2 }, {"name": "Company E","go": 13,"gac": 2,"stop": 0,"total": 15,"detection": 13.3 }],"accompanied": [ {"name": "Company A","go": 55,"gac": 10,"stop": 2,"total": 67,"detection": 17.9 }, {"name": "Company B","go": 35,"gac": 14,"stop": 4,"total": 53,"detection": 34.0 }, {"name": "Company C","go": 27,"gac": 10,"stop": 4,"total": 41,"detection": 34.1 }, {"name": "Company D","go": 21,"gac": 8,"stop": 2,"total": 31,"detection": 32.3 }, {"name": "Company E","go": 11,"gac": 3,"stop": 1,"total": 15,"detection": 26.7 }],"all": [ {"name": "Company A","go": 96,"gac": 14,"stop": 2,"total": 112,"detection": 14.3 }, {"name": "Company B","go": 61,"gac": 19,"stop": 6,"total": 86,"detection": 29.1 }, {"name": "Company C","go": 48,"gac": 14,"stop": 5,"total": 67,"detection": 28.4 }, {"name": "Company D","go": 39,"gac": 11,"stop": 3,"total": 53,"detection": 26.4 }, {"name": "Company E","go": 24,"gac": 5,"stop": 1,"total": 30,"detection": 20.0 }] }, "sites": {"alone": [ {"name": "Site 1 (Depot)","go": 39,"gac": 5,"stop": 1,"total": 45,"detection": 13.3 }, {"name": "Site 2 (Terminal)","go": 33,"gac": 6,"stop": 2,"total": 41,"detection": 19.5 }, {"name": "Site 3 (Plant)","go": 27,"gac": 4,"stop": 1,"total": 32,"detection": 15.6 }, {"name": "Site 4 (Field)","go": 20,"gac": 3,"stop": 0,"total": 23,"detection": 13.0 }],"accompanied": [ {"name": "Site 1 (Depot)","go": 49,"gac": 12,"stop": 3,"total": 64,"detection": 23.4 }, {"name": "Site 2 (Terminal)","go": 41,"gac": 15,"stop": 5,"total": 61,"detection": 32.8 }, {"name": "Site 3 (Plant)","go": 34,"gac": 11,"stop": 3,"total": 48,"detection": 29.2 }, {"name": "Site 4 (Field)","go": 25,"gac": 7,"stop": 2,"total": 34,"detection": 26.5 }],"all": [ {"name": "Site 1 (Depot)","go": 88,"gac": 17,"stop": 4,"total": 109,"detection": 19.3 }, {"name": "Site 2 (Terminal)","go": 74,"gac": 21,"stop": 7,"total": 102,"detection": 27.5 }, {"name": "Site 3 (Plant)","go": 61,"gac": 15,"stop": 4,"total": 80,"detection": 23.8 }, {"name": "Site 4 (Field)","go": 45,"gac": 10,"stop": 2,"total": 57,"detection": 21.1 }] }, "workspaces": {"alone": [ {"name": "Workspace A","go": 90,"gac": 12,"stop": 2,"total": 104,"detection": 13.5 }, {"name": "Workspace B","go": 29,"gac": 6,"stop": 2,"total": 37,"detection": 21.6 }],"accompanied": [ {"name": "Workspace A","go": 111,"gac": 32,"stop": 9,"total": 152,"detection": 27.0 }, {"name": "Workspace B","go": 38,"gac": 13,"stop": 4,"total": 55,"detection": 30.9 }],"all": [ {"name": "Workspace A","go": 201,"gac": 44,"stop": 11,"total": 256,"detection": 21.5 }, {"name": "Workspace B","go": 67,"gac": 19,"stop": 6,"total": 92,"detection": 27.2 }] }, "entry": {"alone": { "start": 112, "already_started": 9, "standalone": 20},"accompanied": { "start": 177, "already_started": 13, "standalone": 17},"all": { "start": 289, "already_started": 22, "standalone": 37} }, "permit": {"alone": { "epermit": 90, "paper": 22},"accompanied": { "epermit": 141, "paper": 36},"all": { "epermit": 231, "paper": 58} }, "funnel": {"alone": { "self": 18, "initiator": 0, "maintained": 4, "raised": 22},"accompanied": { "self": 38, "initiator": 7, "maintained": 13, "raised": 58},"all": { "self": 56, "initiator": 7, "maintained": 17, "raised": 80} }, "actions": {"alone": { "total": 18, "photo": 9, "written": 15},"accompanied": { "total": 45, "photo": 25, "written": 36},"all": { "total": 63, "photo": 34, "written": 51} }, "pjb_substance": {"Attestation only, nothing written": 128,"Partly written": 34,"All four fields written": 45 }, "initiator": {"escalated": 20,"overridden": 7,"upheld": 13 }, "initiators": [{ "name": "Initiator A", "escalated": 9, "overrides": 3, "rate": 33.3},{ "name": "Initiator B", "escalated": 4, "overrides": 2, "rate": 50.0},{ "name": "Initiator C", "escalated": 3, "overrides": 1, "rate": 33.3},{ "name": "Initiator D", "escalated": 4, "overrides": 1, "rate": 25.0} ], "categories": {"alone": [ {"name": "Equipment or tool defect","self": 4,"initiator": 0,"maintained": 1,"total": 5,"ref": "PJB-2026-0400","example": "Gas detector past its calibration date","action": "Replaced with a calibrated unit from the store" }, {"name": "Access or work area not secured","self": 3,"initiator": 0,"maintained": 1,"total": 4,"ref": "PJB-2026-0437","example": "Ladder footing unstable on loose gravel","action": "Repositioned on a steel plate, second person footing the ladder" }, {"name": "Missing or wrong PPE","self": 3,"initiator": 0,"maintained": 0,"total": 3,"ref": "PJB-2026-0474","example": "Two crew members without cut-resistant gloves","action": "Gloves collected from the store before start" }, {"name": "Energy isolation not confirmed","self": 2,"initiator": 0,"maintained": 1,"total": 3,"ref": "PJB-2026-0511","example": "Pump isolation not confirmed on the line","action": "Isolation verified with the control room, lock applied" }, {"name": "Weather or ground conditions","self": 1,"initiator": 0,"maintained": 1,"total": 2,"ref": "PJB-2026-0548","example": "Access road washed out after overnight rain","action": "Alternative access route used" }, {"name": "Lighting insufficient","self": 2,"initiator": 0,"maintained": 0,"total": 2,"ref": "PJB-2026-0585","example": "Lighting insufficient in the work area","action": "Portable lighting installed" }, {"name": "Adjacent activity not coordinated","self": 1,"initiator": 0,"maintained": 0,"total": 1,"ref": "PJB-2026-0622","example": "Adjacent hot work in progress with no barrier in place","action": "Hot work paused and a barrier installed before start" }, {"name": "Labelling or documentation mismatch","self": 1,"initiator": 0,"maintained": 0,"total": 1,"ref": "PJB-2026-0659","example": "Valve labelling does not match the isolation drawing","action": "Line identified with the control room and re-tagged" }, {"name": "Gas or atmosphere check missing","self": 1,"initiator": 0,"maintained": 0,"total": 1,"ref": "PJB-2026-0696","example": "Atmosphere not tested before entry","action": "Reading taken and logged before entry" }],"accompanied": [ {"name": "Equipment or tool defect","self": 8,"initiator": 2,"maintained": 2,"total": 12,"ref": "PJB-2026-0400","example": "Gas detector past its calibration date","action": "Replaced with a calibrated unit from the store" }, {"name": "Access or work area not secured","self": 6,"initiator": 1,"maintained": 3,"total": 10,"ref": "PJB-2026-0437","example": "Ladder footing unstable on loose gravel","action": "Repositioned on a steel plate, second person footing the ladder" }, {"name": "Missing or wrong PPE","self": 7,"initiator": 1,"maintained": 1,"total": 9,"ref": "PJB-2026-0474","example": "Two crew members without cut-resistant gloves","action": "Gloves collected from the store before start" }, {"name": "Energy isolation not confirmed","self": 4,"initiator": 1,"maintained": 2,"total": 7,"ref": "PJB-2026-0511","example": "Pump isolation not confirmed on the line","action": "Isolation verified with the control room, lock applied" }, {"name": "Weather or ground conditions","self": 3,"initiator": 0,"maintained": 3,"total": 6,"ref": "PJB-2026-0548","example": "Access road washed out after overnight rain","action": "Alternative access route used" }, {"name": "Lighting insufficient","self": 3,"initiator": 1,"maintained": 0,"total": 4,"ref": "PJB-2026-0585","example": "Lighting insufficient in the work area","action": "Portable lighting installed" }, {"name": "Adjacent activity not coordinated","self": 3,"initiator": 0,"maintained": 1,"total": 4,"ref": "PJB-2026-0622","example": "Adjacent hot work in progress with no barrier in place","action": "Hot work paused and a barrier installed before start" }, {"name": "Labelling or documentation mismatch","self": 2,"initiator": 0,"maintained": 1,"total": 3,"ref": "PJB-2026-0659","example": "Valve labelling does not match the isolation drawing","action": "Line identified with the control room and re-tagged" }, {"name": "Gas or atmosphere check missing","self": 1,"initiator": 1,"maintained": 0,"total": 2,"ref": "PJB-2026-0696","example": "Atmosphere not tested before entry","action": "Reading taken and logged before entry" }, {"name": "Other, uncategorised","self": 1,"initiator": 0,"maintained": 0,"total": 1,"ref": "PJB-2026-0733","example": "Task scope differs from what was briefed","action": "Scope confirmed with the supervisor before start" }],"all": [ {"name": "Equipment or tool defect","self": 12,"initiator": 2,"maintained": 3,"total": 17,"ref": "PJB-2026-0400","example": "Gas detector past its calibration date","action": "Replaced with a calibrated unit from the store" }, {"name": "Access or work area not secured","self": 9,"initiator": 1,"maintained": 4,"total": 14,"ref": "PJB-2026-0437","example": "Ladder footing unstable on loose gravel","action": "Repositioned on a steel plate, second person footing the ladder" }, {"name": "Missing or wrong PPE","self": 10,"initiator": 1,"maintained": 1,"total": 12,"ref": "PJB-2026-0474","example": "Two crew members without cut-resistant gloves","action": "Gloves collected from the store before start" }, {"name": "Energy isolation not confirmed","self": 6,"initiator": 1,"maintained": 3,"total": 10,"ref": "PJB-2026-0511","example": "Pump isolation not confirmed on the line","action": "Isolation verified with the control room, lock applied" }, {"name": "Weather or ground conditions","self": 4,"initiator": 0,"maintained": 4,"total": 8,"ref": "PJB-2026-0548","example": "Access road washed out after overnight rain","action": "Alternative access route used" }, {"name": "Lighting insufficient","self": 5,"initiator": 1,"maintained": 0,"total": 6,"ref": "PJB-2026-0585","example": "Lighting insufficient in the work area","action": "Portable lighting installed" }, {"name": "Adjacent activity not coordinated","self": 4,"initiator": 0,"maintained": 1,"total": 5,"ref": "PJB-2026-0622","example": "Adjacent hot work in progress with no barrier in place","action": "Hot work paused and a barrier installed before start" }, {"name": "Labelling or documentation mismatch","self": 3,"initiator": 0,"maintained": 1,"total": 4,"ref": "PJB-2026-0659","example": "Valve labelling does not match the isolation drawing","action": "Line identified with the control room and re-tagged" }, {"name": "Gas or atmosphere check missing","self": 2,"initiator": 1,"maintained": 0,"total": 3,"ref": "PJB-2026-0696","example": "Atmosphere not tested before entry","action": "Reading taken and logged before entry" }, {"name": "Other, uncategorised","self": 1,"initiator": 0,"maintained": 0,"total": 1,"ref": "PJB-2026-0733","example": "Task scope differs from what was briefed","action": "Scope confirmed with the supervisor before start" }] }, "top_n": 10, "daily": {"alone": { "go": [4,5,5,6,5,5,2,4,6,5,5,3,4,3,4,4,2,3,3,5,5,3,5,3,4,3,2,5,3,3 ], "gac": [1,1,0,1,1,1,0,1,1,1,1,0,1,0,0,0,0,1,0,1,1,0,1,1,0,1,1,0,1,0 ], "stop": [0,0,0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0 ]},"accompanied": { "go": [5,4,4,4,3,4,6,7,4,3,7,5,5,4,6,7,5,5,3,7,3,5,7,3,6,7,6,6,3,5 ], "gac": [1,2,1,1,2,2,2,1,1,2,1,1,1,1,1,2,2,2,1,1,1,1,2,2,1,2,2,2,2,2 ], "stop": [0,1,0,0,1,1,0,1,0,0,0,0,0,0,0,1,0,1,0,0,1,1,0,1,1,1,1,1,0,0 ]},"all": { "go": [9,9,9,10,8,9,8,11,10,8,12,8,9,7,10,11,7,8,6,12,8,8,12,6,10,10,8,11,6,8 ], "gac": [2,3,1,2,3,3,2,2,2,3,2,1,2,1,1,2,2,3,1,2,2,1,3,3,1,3,3,2,3,2 ], "stop": [0,1,0,0,1,1,0,1,0,1,0,0,1,1,0,1,0,1,0,0,1,1,0,2,1,1,1,1,0,0 ]} }, "daily_labels": ["01 Sep","02 Sep","03 Sep","04 Sep","05 Sep","06 Sep","07 Sep","08 Sep","09 Sep","10 Sep","11 Sep","12 Sep","13 Sep","14 Sep","15 Sep","16 Sep","17 Sep","18 Sep","19 Sep","20 Sep","21 Sep","22 Sep","23 Sep","24 Sep","25 Sep","26 Sep","27 Sep","28 Sep","29 Sep","30 Sep" ], "permit_daily": {"epermit": [ 8, 10, 7, 8, 8, 8, 6, 9, 8, 7, 9, 6, 7, 5, 7, 9, 6, 8, 4, 10, 8, 7, 10, 7, 8, 10, 8, 10, 6, 7],"paper": [ 1, 1, 1, 2, 2, 3, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 1, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1] }, "hse": {"submitted": 212,"good": 128,"anom": 84,"daily": { "good": [4,4,3,4,1,3,5,3,6,3,4,5,3,4,9,4,4,4,5,5,6,6,4,4,2,2,4,6,5,6 ], "anom": [3,2,5,2,2,2,4,2,2,3,4,2,2,4,4,3,2,3,3,1,4,3,2,5,3,2,2,3,3,2 ]},"entry": { "during": 97, "standalone": 115},"actions": { "with_action": 61},"stopcard": { "used": 37, "daily": [1,1,2,1,1,1,2,1,1,1,2,1,1,2,2,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1 ], "rules": [{ "name": "Risky situations", "anom": 26, "stop": 7},{ "name": "Traffic", "anom": 14, "stop": 3},{ "name": "Body Mechanics & Tools", "anom": 18, "stop": 7},{ "name": "PPE", "anom": 9, "stop": 3},{ "name": "Work permit", "anom": 7, "stop": 3},{ "name": "Lifting operations", "anom": 11, "stop": 5},{ "name": "Energized Systems", "anom": 15, "stop": 4},{ "name": "Confined spaces", "anom": 8, "stop": 5},{ "name": "Excavation work", "anom": 10, "stop": 2},{ "name": "Work at height", "anom": 21, "stop": 8},{ "name": "Hot works", "anom": 13, "stop": 4},{ "name": "Line of danger", "anom": 6, "stop": 2} ], "categories": [{ "name": "Health", "anom": 22, "stop": 7},{ "name": "Safety", "anom": 63, "stop": 32},{ "name": "Security", "anom": 19, "stop": 7},{ "name": "Environment", "anom": 16, "stop": 5} ], "companies": [{ "name": "Company A", "anom": 22, "stop": 10},{ "name": "Company B", "anom": 19, "stop": 8},{ "name": "Company C", "anom": 16, "stop": 7},{ "name": "Company D", "anom": 15, "stop": 7},{ "name": "Company E", "anom": 12, "stop": 5} ], "sites": [{ "name": "Site 1 (Depot)", "anom": 24, "stop": 11},{ "name": "Site 2 (Terminal)", "anom": 21, "stop": 9},{ "name": "Site 3 (Plant)", "anom": 22, "stop": 10},{ "name": "Site 4 (Field)", "anom": 17, "stop": 7} ], "workspaces": [{ "name": "Workspace A", "anom": 51, "stop": 22},{ "name": "Workspace B", "anom": 33, "stop": 15} ], "entry": {"anom_during": 41,"stop_during": 18 }, "actions": {"stop_with_action": 29 }},"status": { "open": 12, "progress": 31, "resolved": 25, "noaction": 9, "rejected": 7},"status_by": { "companies": [{ "name": "Company A", "open": 3, "progress": 8, "resolved": 7, "noaction": 2, "rejected": 2},{ "name": "Company B", "open": 3, "progress": 7, "resolved": 6, "noaction": 2, "rejected": 1},{ "name": "Company C", "open": 2, "progress": 6, "resolved": 5, "noaction": 2, "rejected": 1},{ "name": "Company D", "open": 2, "progress": 6, "resolved": 4, "noaction": 2, "rejected": 1},{ "name": "Company E", "open": 2, "progress": 4, "resolved": 3, "noaction": 1, "rejected": 2} ], "sites": [{ "name": "Site 1 (Depot)", "open": 4, "progress": 9, "resolved": 7, "noaction": 2, "rejected": 2},{ "name": "Site 2 (Terminal)", "open": 3, "progress": 8, "resolved": 6, "noaction": 2, "rejected": 2},{ "name": "Site 3 (Plant)", "open": 3, "progress": 8, "resolved": 7, "noaction": 3, "rejected": 1},{ "name": "Site 4 (Field)", "open": 2, "progress": 6, "resolved": 5, "noaction": 2, "rejected": 2} ], "workspaces": [{ "name": "Workspace A", "open": 7, "progress": 19, "resolved": 15, "noaction": 6, "rejected": 4},{ "name": "Workspace B", "open": 5, "progress": 12, "resolved": 10, "noaction": 3, "rejected": 3} ]},"actions_plan": { "total": 96, "todo": 28, "progress": 31, "done": 37, "reminded_todo": 19, "by": {"companies": [ {"name": "Company A","todo": 7,"progress": 8,"done": 10 }, {"name": "Company B","todo": 6,"progress": 7,"done": 8 }, {"name": "Company C","todo": 5,"progress": 6,"done": 7 }, {"name": "Company D","todo": 5,"progress": 6,"done": 7 }, {"name": "Company E","todo": 5,"progress": 4,"done": 5 }],"sites": [ {"name": "Site 1 (Depot)","todo": 9,"progress": 11,"done": 13 }, {"name": "Site 2 (Terminal)","todo": 8,"progress": 8,"done": 10 }, {"name": "Site 3 (Plant)","todo": 7,"progress": 7,"done": 9 }, {"name": "Site 4 (Field)","todo": 4,"progress": 5,"done": 5 }],"workspaces": [ {"name": "Workspace A","todo": 17,"progress": 19,"done": 23 }, {"name": "Workspace B","todo": 11,"progress": 12,"done": 14 }] }},"handling": { "median_days": 2, "pending": 12, "buckets": [{ "name": "Same day", "v": 24},{ "name": "1 to 2 days", "v": 22},{ "name": "3 to 7 days", "v": 17},{ "name": "More than 7 days", "v": 9} ]},"no_due": { "actions": 28, "actions_over_15": 9, "anomalies_none": 17, "anomalies_some": 11},"reminders": { "sent": 71, "buckets": [{ "name": "No reminder", "v": 54},{ "name": "1 reminder", "v": 22},{ "name": "2 reminders", "v": 12},{ "name": "3 or more", "v": 8} ]},"rules": [ {"name": "Risky situations","anom": 26,"situations": { "rows": [{ "name": "Smoking or vaping outside the authorised areas", "anom": 7},{ "name": "Worker or driver under the influence of alcohol or drugs", "anom": 6},{ "name": "Degraded situation left unsecured and unreported", "anom": 5},{ "name": "Risks not identified before a non routine or complex operation", "anom": 4},{ "name": "Start and stop instructions for equipment not followed", "anom": 3} ], "unspecified": 3, "compliant": 4} }, {"name": "Traffic","anom": 14,"situations": { "rows": [{ "name": "Vehicle condition not checked before use", "anom": 2},{ "name": "Seatbelt not fastened", "anom": 2},{ "name": "Speeding or driving unsuited to road conditions", "anom": 2},{ "name": "Use of a communication device while driving", "anom": 2},{ "name": "Driving time or journey management plan not respected", "anom": 2},{ "name": "Pedestrian or cyclist traveling outside designated routes", "anom": 2},{ "name": "Handrail not held when taking the stairs", "anom": 2} ], "unspecified": 1, "compliant": 2} }, {"name": "Body Mechanics & Tools","anom": 18,"situations": { "rows": [{ "name": "Manual handling beyond the allowed load", "anom": 5},{ "name": "Tool not suited to the task", "anom": 5},{ "name": "Damaged or modified tool kept in service", "anom": 4},{ "name": "Working posture at risk", "anom": 3} ], "unspecified": 2, "compliant": 3} }, {"name": "PPE","anom": 9,"situations": { "rows": [{ "name": "Helmet not worn in the required zone", "anom": 3},{ "name": "Eye protection missing", "anom": 3},{ "name": "Gloves not suited to the product handled", "anom": 2},{ "name": "Hearing protection not worn", "anom": 1} ], "unspecified": 1, "compliant": 1} }, {"name": "Work permit","anom": 7,"situations": { "rows": [{ "name": "Pre-job briefing not signed", "anom": 2},{ "name": "Safety Green Light not done", "anom": 2},{ "name": "No stop, risk reassessment or supervisor notification when conditions changed", "anom": 2} ], "unspecified": 1, "compliant": 1} }, {"name": "Lifting operations","anom": 11,"situations": { "rows": [{ "name": "Load passing over people", "anom": 3},{ "name": "Sling or accessory not checked", "anom": 3},{ "name": "Exclusion zone not marked", "anom": 2},{ "name": "Lifting plan missing", "anom": 2} ], "unspecified": 1, "compliant": 2} }, {"name": "Energized Systems","anom": 15,"situations": { "rows": [{ "name": "Isolation not verified before work", "anom": 5},{ "name": "Lock out tag out not applied", "anom": 4},{ "name": "Stored energy not released", "anom": 3},{ "name": "Live work without authorisation", "anom": 2} ], "unspecified": 2, "compliant": 2} }, {"name": "Confined spaces","anom": 8,"situations": { "rows": [{ "name": "No permit and/or confined-space entry certificate", "anom": 1},{ "name": "No verification of isolation from energy and/or fluid sources", "anom": 1},{ "name": "No respiratory protection when required", "anom": 1},{ "name": "No rescue plan", "anom": 1},{ "name": "Atmosphere not tested prior to intervention", "anom": 1},{ "name": "No atmosphere monitoring", "anom": 1},{ "name": "No entry/exit supervision", "anom": 1},{ "name": "Unauthorized entry", "anom": 1} ], "unspecified": 1, "compliant": 1} }, {"name": "Excavation work","anom": 10,"situations": { "rows": [{ "name": "No safe access when the excavation is deeper than 1.3 m (4 ft)", "anom": 3},{ "name": "No shoring or sloping of the walls", "anom": 3},{ "name": "Underground networks not located before digging", "anom": 2},{ "name": "Spoil stored at the edge of the excavation", "anom": 1} ], "unspecified": 1, "compliant": 2} }, {"name": "Work at height","anom": 21,"situations": { "rows": [{ "name": "Harness not clipped", "anom": 7},{ "name": "Guardrail missing or incomplete", "anom": 6},{ "name": "Ladder used as a work platform", "anom": 5},{ "name": "Tools not secured against dropping", "anom": 3} ], "unspecified": 2, "compliant": 3} }, {"name": "Hot works","anom": 13,"situations": { "rows": [{ "name": "No hot work permit", "anom": 4},{ "name": "Flammable substance or ignition source nearby", "anom": 3},{ "name": "No written authorization before starting hot work", "anom": 2},{ "name": "Gas test not performed in the hazardous area", "anom": 2},{ "name": "No continuous gas monitoring in the hazardous area", "anom": 2} ], "unspecified": 1, "compliant": 2} }, {"name": "Line of danger","anom": 6,"situations": { "rows": [{ "name": "Positioned in the path of a pressure release", "anom": 1},{ "name": "Positioned in the path of a dropped object", "anom": 1},{ "name": "No safety barriers or exclusion zones", "anom": 1},{ "name": "Loose objects not secured", "anom": 1},{ "name": "No respect of safety barriers or exclusion zones", "anom": 1} ], "unspecified": 1, "compliant": 1} }],"categories": [ {"name": "Health","good": 41,"anom": 22,"total": 63 }, {"name": "Safety","good": 96,"anom": 63,"total": 159 }, {"name": "Security","good": 33,"anom": 19,"total": 52 }, {"name": "Environment","good": 28,"anom": 16,"total": 44 }],"companies": [ {"name": "Company A","good": 38,"anom": 22,"total": 60 }, {"name": "Company B","good": 29,"anom": 19,"total": 48 }, {"name": "Company C","good": 27,"anom": 16,"total": 43 }, {"name": "Company D","good": 23,"anom": 15,"total": 38 }, {"name": "Company E","good": 11,"anom": 12,"total": 23 }],"sites": [ {"name": "Site 1 (Depot)","good": 41,"anom": 24,"total": 65 }, {"name": "Site 2 (Terminal)","good": 34,"anom": 21,"total": 55 }, {"name": "Site 3 (Plant)","good": 30,"anom": 22,"total": 52 }, {"name": "Site 4 (Field)","good": 23,"anom": 17,"total": 40 }],"workspaces": [ {"name": "Workspace A","good": 86,"anom": 51,"total": 137 }, {"name": "Workspace B","good": 42,"anom": 33,"total": 75 }] }};
   var $ = function(id){ return document.getElementById(id); };
   var css = function(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); };
   var pct = function(a,b){ return b ? Math.round(a/b*1000)/10 : 0; };
   var fmt = function(n){ return n.toLocaleString('en-GB'); };
-  var esc = function(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+  /* quotes escaped too since 26 November: a text with "Open" in quotes, put in an
+     attribute, cut the attribute short and the hover stopped at the first quote */
+  var esc = function(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
   /* white text only works on a dark enough fill, so the label picks its own colour */
   function lum(hex){
     hex = String(hex).trim().replace('#', '');
@@ -690,6 +1125,11 @@
     document.body.appendChild(mask);
     mask.querySelector('.x').focus();
   }
+  /* REVIEW 25 November, temporary: every sentence that says "manager" is highlighted, in
+     the page and in the tooltips, so the wording can be checked. Delete the two MGR blocks
+     (this one and the one at the end of the script) to switch it off. */
+  var MGR_RE = /[^.<>]*\bmanagers?\b[^.<>]*\.?/gi;
+  function MGR(html){ return String(html).replace(MGR_RE, function(s){ return '<mark class="mgr">' + s + '</mark>'; }); }
   function bindTip(node, html){
     function move(e){
       var x = e.clientX + 14, y = e.clientY + 16, w = tip.offsetWidth, h = tip.offsetHeight;
@@ -697,7 +1137,7 @@
       if (y + h > innerHeight - 8) y = e.clientY - h - 14;
       tip.style.left = x + 'px'; tip.style.top = y + 'px';
     }
-    node.addEventListener('pointerenter', function(e){ tip.innerHTML = html; tip.style.opacity = 1; move(e); });
+    node.addEventListener('pointerenter', function(e){ tip.innerHTML = MGR(html); tip.style.opacity = 1; move(e); });
     node.addEventListener('pointermove', move);
     node.addEventListener('pointerleave', function(){ tip.style.opacity = 0; });
   }
@@ -994,7 +1434,7 @@
     if (unit !== null){
       svg.appendChild(txt(cx, unit === '' ? cy + 6 : cy - 2, fmt(total),
                           { anchor:'middle', fill:C.ink, weight:650, size:22 }));
-      if (unit !== '') svg.appendChild(txt(cx, cy + 15, unit || 'forms', { anchor:'middle', size:11.5 }));
+      if (unit !== '') svg.appendChild(txt(cx, cy + 15, unit || 'Forms', { anchor:'middle', size:11.5 }));
     }
     box.innerHTML = ''; box.appendChild(svg);
     if (listBox) listBox.innerHTML = slices.map(function(s){
@@ -1057,6 +1497,17 @@
     var tk = ticks(max, cfg.integer); max = tk[tk.length - 1];
     var pw = W - mL - mR, ph = H - mT - mB, step = n > 1 ? pw / (n - 1) : 0;
     var svg = el('svg', { viewBox:'0 0 ' + W + ' ' + H, width:W, height:H, role:'img' });
+    /* a part of one band, hatched inside it, as on the bars. Added on 27 November: the
+       Stop Card used to vanish when the chart was switched to stacked areas. */
+    var hid = 'hxa-' + (box.id || 'c');
+    if (cfg.inset){
+      var defs = el('defs', {});
+      var pat = el('pattern', { id:hid, width:5, height:5,
+                                patternUnits:'userSpaceOnUse', patternTransform:'rotate(45)' });
+      pat.appendChild(el('line', { x1:0, y1:0, x2:0, y2:5,
+                                   stroke:cfg.inset.hatch || cfg.inset.color, 'stroke-width':2.9 }));
+      defs.appendChild(pat); svg.appendChild(defs);
+    }
     tk.forEach(function(t){
       var y = mT + ph - (t / max) * ph;
       svg.appendChild(el('line', { x1:mL, x2:W - mR, y1:y, y2:y, stroke:C.line2, 'stroke-width':1 }));
@@ -1074,11 +1525,19 @@
       svg.appendChild(el('polygon', {
         points:up.concat(down).map(function(p){ return p.join(','); }).join(' '),
         fill:s.color, 'fill-opacity':0.85, stroke:s.color, 'stroke-width':1 }));
+      var si = cfg.series.indexOf(s);
+      if (cfg.inset && cfg.inset.series === si){
+        var part = cfg.inset.data.map(function(v, i){ return below[i] + Math.min(v, s.data[i]); });
+        var pUp = part.map(function(v, i){ return [mL + step * i, mT + ph - (v / max) * ph]; });
+        svg.appendChild(el('polygon', {
+          points:pUp.concat(down).map(function(p){ return p.join(','); }).join(' '),
+          fill:'url(#' + hid + ')', stroke:'none' }));
+      }
       up.forEach(function(p, i){
         if (!s.data[i]) return;
         var hit = el('circle', { cx:p[0], cy:p[1], r:n > 40 ? 3 : 4, fill:s.color, 'fill-opacity':0 });
         bindTip(hit, '<strong>' + esc(cfg.categories[i]) + '</strong><br>' + esc(s.name) + ': <b>' +
-                     s.data[i] + (cfg.suffix || '') + '</b>');
+                     s.data[i] + (cfg.suffix || '') + '</b>' + tipx(cfg, i, si, s));
         svg.appendChild(hit);
       });
       below = top;
@@ -1101,7 +1560,8 @@
     box.innerHTML = '<div class="tablewrap"><table><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
   }
 
-  function tile(v, l, cls){ return '<div class="tile ' + (cls || '') + '"><div class="v">' + v + '</div><div class="l">' + l + '</div></div>'; }
+  /* label first, then the number: the design system reads a figure top down */
+  function tile(v, l, cls){ return '<div class="tile ' + (cls || '') + '"><div class="l">' + l + '</div><div class="v">' + v + '</div></div>'; }
 
   /* Time axis rule: up to a month, one bar per day. Up to three months, one bar
      per fortnight. Beyond that, one bar per month. Buckets carry their own label. */
@@ -1145,17 +1605,21 @@
         labelFn:function(i){ return p ? Math.round(cmpVis[i] * 10) / 10 + '%' : fmt(cmpVis[i]); }
       });
     }
-    /* the collapsible values table would say the same thing twice */
+    /* the collapsible values table was removed: the Type dropdown already offers Table,
+       which says the same thing without a second control. The code below still runs if
+       that block ever comes back, and stays silent while it is absent. */
     var vals = $('c-compare').closest('section').querySelector('details.values');
-    if (vals) vals.hidden = cmpType === 'table';
-    $('th-dim').textContent = { companies:'Company', sites:'Site', workspaces:'Workspace' }[dim];
-    var cell = function(v, total){ return p ? pct(v, total) + '%' : fmt(v); };
-    $('tb-compare').innerHTML = rows.map(function(r){
-      return '<tr><td>' + esc(r.name) + '</td><td class="num">' + fmt(r.total) +
-             '</td><td class="num">' + cell(r.go, r.total) +
-             '</td><td class="num">' + cell(r.gac, r.total) +
-             '</td><td class="num">' + cell(r.stop, r.total) + '</td></tr>';
-    }).join('');
+    if (vals){
+      vals.hidden = cmpType === 'table';
+      $('th-dim').textContent = { companies:'Company', sites:'Site', workspaces:'Workspace' }[dim];
+      var cell = function(v, total){ return p ? pct(v, total) + '%' : fmt(v); };
+      $('tb-compare').innerHTML = rows.map(function(r){
+        return '<tr><td>' + esc(r.name) + '</td><td class="num">' + fmt(r.total) +
+               '</td><td class="num">' + cell(r.go, r.total) +
+               '</td><td class="num">' + cell(r.gac, r.total) +
+               '</td><td class="num">' + cell(r.stop, r.total) + '</td></tr>';
+      }).join('');
+    }
   }
 
   function render(){
@@ -1435,7 +1899,7 @@
   ];
   function drawCross(){
     var sel = XK.filter(function(k){ return k.on; });
-    $('x-count').innerHTML = '<b>' + sel.length + '</b> selected \u00b7 min. 2 required';
+    $('x-count').innerHTML = '<b>' + sel.length + '</b> selected \u00b7 Min. 2 required';
     Array.prototype.forEach.call($('x-chips').children, function(node, i){
       node.classList.toggle('on', XK[i].on);
       node.setAttribute('aria-pressed', String(XK[i].on));
@@ -1528,8 +1992,81 @@
     });
   }
 
+  /* 0 · average time in a status. Only the two statuses an anomaly can leave carry a
+     duration. Each card has two separate hovers, as agreed on 20 November: the "i" beside
+     the title gives the bounds of the status, the "i" beside the value gives how the figure
+     is calculated, the number of anomalies it is read on and which ones are left out. The
+     averages are invented like every figure here. */
+  /* 17 December: the good practices take the same four cards. Their statuses are the ones
+     of the good practice tree; the averages and the critical actions are invented. */
+  var topKind = 'anom';
+  var GP_TOP = { status:{ open:18, progress:22, resolved:18, noaction:64, rejected:6 },
+                 avg:[9.8, 3.4, 6.1, 3.2], crit:5 };
+  function drawTop(H){
+    var box = $('h-top'); if (!box || !H.status) return;
+    var GP = topKind === 'good';
+    var S = GP ? GP_TOP.status : H.status,
+        handled = (GP ? S.open + S.progress + S.resolved + S.noaction + S.rejected : H.anom) - S.open;
+    var cards = [
+      /* total lead time, open to resolution. First from 23 November, moved last on 24 November. Rejected and Closed are left out: they end
+         without actions, so they would pull the average down. */
+      { l:'Average time from submission to "Closed with action"', c:css('--st-done'), avg:15.3,
+        base:'On the ' + fmt(S.resolved) + ' anomalies "Closed with action"',
+        def:'<strong>Submission to "Closed with action"</strong><br>From the submission of the anomaly until it is "Closed with action".',
+        how:'<strong>How it is calculated</strong><br>Only anomalies "Closed with action" are counted. ' +
+            'Anomalies still "Open" or "In progress" at the end of the chosen period are not, nor are ' +
+            '"Rejected" and "Closed without action" anomalies.' },
+      { l:'Average time in the status "Open"', c:css('--st-open'), avg:2.9,
+        base:'On the ' + fmt(handled) + ' anomalies handled',
+        def:'<strong>"Open"</strong><br>From the submission of the anomaly until handled.',
+        how:'<strong>How it is calculated</strong><br>Only handled anomalies are counted. ' +
+            'The ones still "Open" on the chosen period are not included.' },
+      { l:'Average time in the status "In progress"', c:css('--st-prog'), avg:12.4,
+        base:'On the ' + fmt(S.resolved) + ' anomalies "Closed with action"',
+        def:'<strong>"In progress"</strong><br>From the moment actions are created until every one of them is "Done".',
+        how:'<strong>How it is calculated</strong><br>Only anomalies "Closed with action" are counted. ' +
+            'Anomalies still "In progress" at the end of the chosen period are not.' },
+      /* anomalies carry no criticality, only actions can. Criticality is in production
+         (confirmed by Ghita, 24 November). The count and average below are invented. */
+      { l:'Average time to complete a critical action', c:'#D93025', avg:4.1,
+        base:'On the 14 critical actions "Done"',
+        def:'<strong>Critical action</strong><br>From the creation of an action flagged critical until it is "Done".',
+        how:'<strong>How it is calculated</strong><br>Only critical actions that are "Done" are counted. ' +
+            'Actions still "To do" or "In progress" at the end of the chosen period are not.' }
+    ];
+    if (GP){
+      var gc = [css('--cat-env'), css('--cat-safety'), css('--cat-health'), '#D93025'];
+      var sw = function(s){ return s.replace(/Anomalies/g, 'Good practices').replace(/anomalies/g, 'good practices').replace(/anomaly/g, 'good practice'); };
+      cards.forEach(function(c, i){
+        c.l = sw(c.l); c.base = sw(c.base); c.def = sw(c.def); c.how = sw(c.how);
+        c.avg = GP_TOP.avg[i]; c.c = gc[i];
+      });
+      cards[3].base = 'On the ' + GP_TOP.crit + ' critical actions "Done"';
+      cards[3].how = cards[3].how.replace('<b>14</b>', '<b>' + GP_TOP.crit + '</b>');
+    }
+    /* order asked for on 24 November: the two statuses, the critical action, then the total */
+    cards.push(cards.shift());
+    /* the rule asked for at the meeting of 25 November, said once for the whole row: an
+       average only takes durations that are over on the observation date */
+    /* the rule of the section, moved on 25 November from a line above the cards to the "i"
+       beside the section title, and worded for every figure of the section */
+    /* moved again on 30 November: the rule is now plain text under the section title */
+    box.innerHTML = cards.map(function(c){
+      return '<div class="stat"><div class="l"><i class="sw" style="background:' + c.c + '"></i><span>' +
+             esc(c.l).replace(/&quot;.+?&quot;/g, function(q){ return q.replace(/ /g, ' '); }) +
+             '</span><i class="i def" aria-label="What the status covers">i</i></div>' +
+             '<div class="v">' + c.avg + ' <small>days</small>' +
+             '<i class="i how" aria-label="How it is calculated">i</i></div>' +
+             '<div class="m">' + c.base.replace(/".+?"/g, function(q){ return q.replace(/ /g, ' '); }) +
+             '</div></div>'; }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('.stat'), function(n, i){
+      bindTip(n.querySelector('.def'), cards[i].def);
+      bindTip(n.querySelector('.how'), cards[i].how);
+    });
+  }
   function renderHse(){
     var H = D.hse, SC = H.stopcard, asPct = hVol === 'percentage';
+    drawTop(H);
     var stopByRule = {}, catStop = {};
     (SC.rules || []).forEach(function(x){ stopByRule[x.name] = x.stop; });
     (SC.categories || []).forEach(function(x){ catStop[x.name] = x.stop; });
@@ -1574,8 +2111,9 @@
     if (shown.good) daily.push({ name:'Good practice', color:C.good, data:asSeries(dl.good) });
     if (shown.anom){ anomAt = daily.length;
                      daily.push({ name:'Anomaly', color:C.anom, data:asSeries(dl.anom) }); }
-    /* stacked areas read as a sum, so a part of a band cannot be drawn in them */
-    var canInset = hDailyType !== 'area' && hDailyType !== 'line';
+    /* the Stop Card is hatched inside the anomaly band on the bars and, since 27 November,
+       on the stacked areas too. The lines draw it as a dashed line of its own. */
+    var canInset = hDailyType !== 'line';
     var scOn = scShow.sc && shown.anom;
     if (scOn && hDailyType === 'line')
       daily.push({ name:'Where a Stop Card was used', color:C.stop, dash:true,
@@ -1637,7 +2175,7 @@
                     not a countable object, exactly as the user wrote it */
                  w:st ? word + ' in which ' + fmt(st) + ' Stop Card used, representing ' +
                         pct(st, r.anom) + '%.' : word,
-                 d:st ? 'and ' + pct(st, SC.used) + '% of all the ' + fmt(SC.used) +
+                 d:st ? pct(st, SC.used) + '% of all the ' + fmt(SC.used) +
                         ' Stop Cards over the period.' : '' }; }),
             null, function(sl){ return sl.w; }, true, true);
     }
@@ -1645,13 +2183,10 @@
     catRing('h-cats-anom', 'h-cats-anom-list', 'anom', catOrange, 'anomalies');
     var catStopSum = H.categories.reduce(function(a, r){ return a + (catStop[r.name] || 0); }, 0);
     $('h-cats-note').textContent =
-      'A ring counts the categories ticked on its own kind, ' + fmt(catGood) +
-      ' on the good practice side and ' + fmt(catAnom) + ' on the anomaly side, not the ' +
-      fmt(H.submitted) + ' observations: one observation can carry several categories. The ' +
-      'percentages on the ring are shares of those numbers. In the hover, the Stop Card ' +
-      'shares of the period add up to more than 100% for the same reason: the ' +
-      fmt(SC.used) + ' Stop Cards are counted once under each category their anomaly ' +
-      'ticked, ' + fmt(catStopSum) + ' times in all.';
+      'An observation can carry several categories. Each ring counts the categories ticked ' +
+      'for its kind: ' + fmt(catGood) + ' on the Good practice side and ' + fmt(catAnom) +
+      ' on the Anomalies side. In the hover, the Stop Card shares of the period add up to ' +
+      'more than 100%, for the same reason.';
 
     /* 2b · anomalies by golden rules */
     /* drawn in the form's own order, not by volume: the rules are numbered on the form and
@@ -1705,7 +2240,7 @@
         return st
           ? '\u2022\u2002<b>' + fmt(r.anom) + '</b> anomalies in which ' + fmt(st) +
             ' Stop Card used, representing ' + pct(st, r.anom) + '%.' +
-            '<br>\u2022\u2002and ' + pct(st, SC.used) + '% of all the ' + fmt(SC.used) +
+            '<br>\u2022\u2002' + pct(st, SC.used) + '% of all the ' + fmt(SC.used) +
             ' Stop Cards over the period.'
           : '<b>' + fmt(r.anom) + '</b> anomalies';
       },
@@ -1744,6 +2279,594 @@
        hold one observation once. It has its own block, the two rings above. */
     var cmpNote = $('h-cmp-note');
     if (cmpNote) cmpNote.textContent = '';
+
+    drawStatus(H);
+    /* 15 December: good practices by status, invented like every figure here. The five
+       statuses add up to the 128 good practices of September. Most good practices need no
+       action, so "Closed without action" is the largest. */
+    drawStatus(H, { box:'h-gp-flow',
+      now:  { open:18, progress:22, resolved:18, noaction:64, rejected:6 },
+      prev: { open:15, progress:20, resolved:16, noaction:60, rejected:5 },
+      wk:   { now:{ open:2, progress:2, resolved:1, noaction:5, rejected:0 },
+              prev:{ open:1, progress:2, resolved:2, noaction:4, rejected:1 } },
+      c:{ open:css('--cat-safety'), prog:css('--cat-health'), done:css('--cat-env'),
+          noact:css('--st-noact'), rej:css('--st-rej') } });
+    drawActions(H);
+    drawHandling(H);
+    drawNoDue(H);
+    drawReminders(H);
+  }
+
+  /* 5 · Anomalies by status, as of a date. Decided at the team meeting of 24 November: the
+     arrows and the flow are dropped, because they read as steps. What is shown is a
+     breakdown at a date: each of the anomalies sits in exactly one status today. Three
+     layouts with no direction, to compare before choosing: cards, a segmented bar, a tree.
+     No volume confusion: one total, written once; every share is a share of that total;
+     no sub-total sits on the same level as the statuses. */
+  /* 30 November: invented data for one week of August, asked by Ghita to test the status
+     tree on another period. Used when the period filter sits inside 3 to 9 Aug 2026; any
+     other period keeps the September figures. "prev" is the week before, 27 Jul to 2 Aug,
+     for the gap in points. Only this block follows it: the rest of the tab stays on September. */
+  var AUG_WEEK = { from:'2026-08-03', to:'2026-08-09',
+    now:  { open:3, progress:6, resolved:4, noaction:2, rejected:1 },
+    prev: { open:2, progress:4, resolved:5, noaction:1, rejected:2 } };
+  function weekData(){
+    var f = document.getElementById('p-from'), e = document.getElementById('p-to');
+    if (!f || !e || !f.value || !e.value) return null;
+    return (f.value >= AUG_WEEK.from && e.value <= AUG_WEEK.to && f.value <= e.value) ? AUG_WEEK : null;
+  }
+  /* 15 December: G draws the same tree for the good practices, which follow the anomaly
+     workflow (same five statuses, same action plan). G = { box, now, prev, wk, c } */
+  function drawStatus(H, G){
+    var box = $(G ? G.box : 'h-st-flow'); if (!box || !(G || H.status)) return;
+    var WK = weekData();
+    var NOUN = G ? 'good practice' : 'anomaly', NOUNS = G ? 'good practices' : 'anomalies',
+        CAPS = G ? 'Good practices' : 'Anomalies';
+    var CC = G ? G.c : { open:css('--st-open'), prog:css('--st-prog'), done:css('--st-done'),
+                         noact:css('--st-noact'), rej:css('--st-rej') };
+    var S = G ? (WK && G.wk ? G.wk.now : G.now) : (WK ? WK.now : H.status),
+        T = S.open + S.progress + S.resolved + S.noaction + S.rejected;
+    var today = new Date().toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+    var st = {
+      open:     { n:'Open',        v:S.open,     c:CC.open,  s:'waiting for a manager',
+                  tip:'Submitted, but not handled yet: no decision taken and no action created.' },
+      progress: { n:'In progress', v:S.progress, c:CC.prog,  s:'actions raised, still being carried out',
+                  tip:'Actions have been raised and are still being carried out.' },
+      resolved: { n:'Closed with action',    v:S.resolved, c:CC.done,  s:'every action is Done',
+                  tip:'All the raised actions are completed and the ' + NOUN + ' is closed.' },
+      rejected: { n:'Rejected',    v:S.rejected, c:CC.rej,   s:'turned down by a manager',
+                  tip:'The ' + NOUN + ' is not valid, so it is turned down and archived.' },
+      closed:   { n:'Closed without action', v:S.noaction, c:CC.noact, s:'kept, no action needed',
+                  tip:'The ' + NOUN + ' is valid, but no action is required, so it is closed.' }
+    };
+    /* grouped by the question they answer, never by an order to go through */
+    var groups = [
+      { t:'Waiting for a manager', k:['open'] },
+      { t:'Being worked on',       k:['progress'] },
+      { t:'Finished',              k:['resolved', 'closed', 'rejected'] }
+    ];
+    var head = '<div class="asof"><b>' + fmt(T) + '</b> anomalies<span>Status on ' + today +
+               ' · every share is a share of the ' + fmt(T) + '</span></div>';
+    /* 30 November: the hover gives the status and what it means, no count: the row says it */
+    function tipOf(k, pv){ var x = st[k];
+      return '<strong>' + esc(x.n) + '</strong><br>' + esc(x.tip); }
+    /* one layout as html. Called once, or once per layout for the board of alternatives */
+    function one(mode){
+    var html = mode === 'tree' ? '' : head;
+
+    if (mode === 'cards'){
+      html += '<div class="asc">' + groups.map(function(g){
+        return '<div class="asg" style="grid-column:span ' + g.k.length + '"><div class="asg-h">' + esc(g.t) + '</div>' +
+               '<div class="asg-row" style="grid-template-columns:repeat(' + g.k.length + ',1fr)">' +
+               g.k.map(function(k){ var x = st[k];
+                 return '<div class="ascard" data-k="' + k + '" style="--c:' + x.c + '">' +
+                        '<div class="t"><b>' + fmt(x.v) + '</b><span class="n">' + esc(x.n) + '</span>' +
+                        '<span class="p">' + pct(x.v, T) + '%</span></div>' +
+                        '<div class="s">' + esc(x.s) + '</div>' +
+                        '<div class="bar"><i style="width:' + Math.max(3, x.v / T * 100) + '%"></i></div></div>';
+               }).join('') + '</div></div>';
+      }).join('') + '</div>';
+    }
+
+    /* the segmented bar, dropped on 24 November: kept in the code, no longer offered */
+    if (mode === 'bar'){
+      /* the groups are bracketed above the bar, so the segments read as parts of a whole
+         sorted by question, not as a sequence */
+      html += '<div class="asb-br">' + groups.map(function(g){
+        var v = g.k.reduce(function(a, k){ return a + st[k].v; }, 0);
+        return '<div style="flex:' + v + ' 1 0"><span>' + esc(g.t) + '</span></div>'; }).join('') + '</div>' +
+        '<div class="asb">' + groups.map(function(g){ return g.k.map(function(k){ var x = st[k];
+          return '<span data-k="' + k + '" style="flex:' + x.v + ' 1 0; background:' + x.c + '; color:' + onColour(x.c) + '">' +
+                 (x.v / T > .06 ? pct(x.v, T) + '%' : '') + '</span>'; }).join(''); }).join('') + '</div>' +
+        '<div class="asb-k">' + groups.map(function(g){ return g.k.map(function(k){ var x = st[k];
+          return '<span class="key" data-k="' + k + '"><i class="sw" style="background:' + x.c + '"></i><b>' + fmt(x.v) + '</b> ' + esc(x.n) + '</span>';
+        }).join(''); }).join('') + '</div>';
+    }
+
+    if (mode === 'tree'){
+      /* The indented tree, kept as the chosen type on 25 November. Its hierarchy now says
+         what happens at the same level: under Handled, the manager's three decisions side
+         by side as siblings (put In progress, close without action, reject). Closed with
+         action sits one level under In progress, because it is what In progress becomes
+         once every action is Done. Grey rows are groupings, coloured rows are the five
+         statuses, and only the coloured rows add up to the total. No arrows. */
+      var handled = T - S.open, withAct = S.progress + S.resolved;
+      /* every share is a share of the row it sits under, asked for on 26 November:
+         "31 of the 56" reads better than 31 of the 84 once the tree shows the 56 */
+      /* the share of the row above sits in a small pill after the name, as a reminder;
+         the count and its base are in the hover (26 November) */
+      function pc(v, pv){ return '<span class="pc">' + pct(v, pv) + '%</span>'; }
+      /* the two statuses an anomaly is still in get a row title that says so (27 November) */
+      /* 30 November: plain words before the status, the status itself in bold and in quotes */
+      var rowName = { open:'Currently in the status ', progress:'Currently in the status ',
+                      rejected:'Have been ', closed:'Have been ', resolved:'Have been ' };
+      function gtip(name, v, pv, tip){ return '<strong>' + esc(name) + '</strong><br>' + esc(tip); }
+      /* 30 November: the bars of one group sit side by side on the same rail, each starting
+         where the one above it ends, so together they fill the bar of the row above them */
+      /* 30 November, later: one scale for every bar, the 84. A bar starts exactly under the
+         part of the bar above it that it belongs to, so the three decisions start where
+         Handled starts, and In progress starts where With an action plan starts. The
+         percentage written beside it stays the share of the row above. */
+      var OFF = { open:0, handled:S.open, rejected:S.open, closed:S.open + S.rejected,
+                  act:S.open + S.rejected + S.noaction, progress:S.open + S.rejected + S.noaction,
+                  resolved:S.open + S.rejected + S.noaction + S.progress };
+      /* 30 November: the gap with the previous period, in points of the same share, beside
+         each percentage. The previous period is invented like every figure here: same length,
+         just before the chosen one. Grey on purpose: whether up is good depends on the row. */
+      var PV = G ? (WK && G.wk ? G.wk.prev : G.prev) : (WK ? WK.prev : { open:9, progress:30, resolved:22, noaction:10, rejected:8 });
+      var pT = PV.open + PV.progress + PV.resolved + PV.noaction + PV.rejected,
+          pHand = pT - PV.open, pAct = PV.progress + PV.resolved;
+      var PREV = { open:[PV.open, pT], handled:[pHand, pT], rejected:[PV.rejected, pHand],
+                   closed:[PV.noaction, pHand], act:[pAct, pHand],
+                   progress:[PV.progress, pAct], resolved:[PV.resolved, pAct] };
+      function dl(k, v, pv){
+        var p = PREV[k]; if (!p) return '';
+        var d = Math.round((pct(v, pv) - pct(p[0], p[1])) * 10) / 10;
+        var txt = d === 0 ? '= 0 pts' : (d > 0 ? '▲ +' : '▼ −') + Math.abs(d).toFixed(1) + ' pts';
+        /* the page's own tooltip, like every other hover, not the browser's (30 November) */
+        return '<span class="dl" data-tip="' + esc('<strong>Previous period</strong> · ' + prevSpan() + '<br>' +
+               pct(p[0], p[1]) + '%, against ' + pct(v, pv) + '% now') + '">' + txt + '</span>';
+      }
+      /* 30 November: the dates of the previous period, read from the period filter: same
+         number of days, ending the day before the chosen period starts */
+      function prevSpan(){
+        var a = document.getElementById('p-from'), b = document.getElementById('p-to');
+        var from = a && a.value ? new Date(a.value + 'T00:00:00') : null,
+            to = b && b.value ? new Date(b.value + 'T00:00:00') : null;
+        if (!from || !to || isNaN(from) || isNaN(to)) return 'same length, just before';
+        var DAY = 86400000, n = Math.round((to - from) / DAY) + 1;
+        var pTo = new Date(from.getTime() - DAY), pFrom = new Date(from.getTime() - n * DAY);
+        var o = { day:'numeric', month:'short' };
+        if (pFrom.getFullYear() !== pTo.getFullYear()) o.year = 'numeric';
+        return pFrom.toLocaleDateString('en-GB', o) + ' – ' + pTo.toLocaleDateString('en-GB', o);
+      }
+      var KIDS = { handled:['rejected', 'closed', 'progress', 'resolved'], act:['progress', 'resolved'],
+                   root:['open', 'rejected', 'closed', 'progress', 'resolved'] };
+      /* 30 November: the hover on a percentage says how it is worked out, out of which row */
+      var PARENT = { open:NOUNS + ' for the selected period', handled:NOUNS + ' for the selected period',
+                     rejected:'"Handled" ' + NOUNS, closed:'"Handled" ' + NOUNS, act:'"Handled" ' + NOUNS,
+                     progress:NOUNS + ' "With an action plan"', resolved:NOUNS + ' "With an action plan"' };
+      function pcTip(k, v, pv){
+        if (!PARENT[k]) return '';
+        return ' data-tip="' + esc('<strong>How it is calculated</strong><br>' + fmt(v) + ' ÷ ' + fmt(pv) + ' ' +
+               PARENT[k] + ' = ' + pct(v, pv) + '%') + '"';
+      }
+      function bar(v, pv, c, o, d, ks, k){ var f = function(n){ return (T ? n / T * 100 : 0).toFixed(2) + '%'; };
+        /* 30 November: the bar first, then the percentage and the gap, at the end of the row */
+        return '<span class="bar" aria-hidden="true"' +
+        /* 30 November: the rail itself starts where the bar starts, no empty run before it */
+        (o ? ' style="clip-path:inset(0 0 0 ' + f(o) + ' round 6px)"' : '') +
+        '>' + (ks
+          /* 30 November: a grouping row has no colour of its own. Its bar is made of the
+             statuses it contains, laid side by side and lighter, so it reads as their sum
+             and never as one more status. */
+          ? '<span class="stk" style="width:' + f(v) + ';margin-left:' + f(o || 0) + '">' +
+            ks.map(function(k){ return '<i style="flex:' + st[k].v + ' 1 0;--c:' + st[k].c + '"></i>'; }).join('') +
+            '</span>'
+          : '<i style="width:' + f(v) + ';margin-left:' + f(o || 0) + (c ? ';--c:' + c : '') + '"></i>') +
+        '</span>' +
+        '<span class="pc"' + (v === pv ? '' : pcTip(k, v, pv)) + '>' + (v === pv ? '' : pct(v, pv) + '%') + '</span>' + (d || '<span class="dl"></span>'); }
+      function leaf(k, sub, pv){ var x = st[k];
+        return '<li><div class="atn" data-k="' + k + '" data-pv="' + pv + '"><i class="sw" style="background:' + x.c + '"></i>' +
+               '<b>' + fmt(x.v) + '</b><span class="n">' + (rowName[k]
+                 ? '<span style="font-weight:400">' + rowName[k] + '</span><span class="st">"' + esc(x.n) + '"</span>'
+                 : esc(x.n)) + '</span>' +
+               (sub === null ? '' : '<span class="s">' + esc(sub || x.s) + '</span>') +
+               bar(x.v, pv, x.c, OFF[k], dl(k, x.v, pv), null, k) + '</div></li>'; }
+      /* the grouping rows are plain rows, nothing to click (27 November): the tree is
+         always shown in full, and the grey rows only carry a hover */
+      function grp(id, v, pv, name, tip, kids){
+        return '<li><div class="atn mid" data-g="' + esc(gtip(name, v, pv, tip)) + '">' +
+               '<b>' + fmt(v) + '</b><span class="n">' + esc(name) + '</span>' +
+               '<span class="s">Of which:</span>' + bar(v, pv, null, OFF[id], dl(id, v, pv), KIDS[id], id) + '</div>' +
+               '<ul>' + kids + '</ul></li>'; }
+      html += '<ul class="atree"><li><div class="atn root">' +
+              '<b>' + fmt(T) + '</b><span class="n">' + CAPS + ' for the selected period</span>' + bar(T, T, null, 0, null, KIDS.root) + '</div>' +
+              '<ul>' +
+          leaf('open', null, T) +
+          grp('handled', handled, T, 'Handled',
+              'Handled ' + NOUNS + ' are no longer "Open". Each one has moved to one of three statuses: "Rejected", "Closed without action" or "In progress".',
+            leaf('rejected', null, handled) +
+            leaf('closed', null, handled) +
+            grp('act', withAct, handled, 'With an action plan',
+                'Actions created and assigned. Each one stays "In progress" until every action is Done, then becomes "Closed with action".',
+              leaf('progress', null, withAct) +
+              leaf('resolved', null, withAct))) +
+        '</ul></li></ul>' +
+        /* 30 November: rewritten short, one idea per sentence */
+        '<p class="footnote" style="margin-top:10px">Percentages are shares of the row above. ' +
+        '▲▼ show the change in points since the previous period.</p>';
+    }
+
+    if (mode === 'branch'){
+      /* Ghita's sketch of 24 November, made exact. Every anomaly enters as Open: that is the
+         spine on the left. Each row grows out of it and is one thing the anomaly can have
+         become. Bars share one scale, so a length is a count and the rows add up to the
+         total. In progress and Resolved share a row: they are the anomalies that got
+         actions, split into those not finished and those finished. No arrow anywhere. */
+      var rows = [
+        { cap:'turned down by a manager', seg:['rejected'] },
+        { cap:'kept, no action needed', seg:['closed'] },
+        { cap:'actions raised', seg:['progress', 'resolved'], sum:true },
+        { cap:'not handled yet', seg:['open'] }
+      ];
+      var MAX = rows.reduce(function(m, r){
+        return Math.max(m, r.seg.reduce(function(a, k){ return a + st[k].v; }, 0)); }, 1);
+      html += '<div class="abr">' +
+        '<div class="abr-spine" data-k="spine"><b>Submitted</b><span>every anomaly<br>starts here</span></div>' +
+        '<div class="abr-rows">' + rows.map(function(r){
+          var tot = r.seg.reduce(function(a, k){ return a + st[k].v; }, 0);
+          return '<div class="abr-row"><div class="abr-bar" style="width:' + (tot / MAX * 74) + '%">' +
+            /* a one-status row writes only its count in the bar and its name beside it, so
+               a short bar never has to clip a long name like "Closed without action" */
+            r.seg.map(function(k){ var x = st[k];
+              return '<span data-k="' + k + '" style="flex:' + x.v + ' 1 0; background:' + x.c + '; color:' + onColour(x.c) + '">' +
+                     '<b>' + fmt(x.v) + '</b>' + (r.seg.length > 1 ? ' ' + esc(x.n) : '') + '</span>'; }).join('') +
+            '</div><div class="abr-cap">' + (r.sum ? '<b>' + fmt(tot) + '</b> ' + esc(r.cap)
+              : '<b>' + esc(st[r.seg[0]].n) + '</b> \u00b7 ' + esc(r.cap)) + '</div></div>';
+        }).join('') + '</div></div>';
+    }
+
+    if (mode === 'nest'){
+      /* nested blocks, asked for at the meeting of 25 November: each block encloses the
+         ones it is made of, and areas are to scale, so a block is never read as a step.
+         The total frames everything. Inside, "Not handled yet" and "Handled by a manager"
+         side by side, widths to scale. Inside Handled, a 2D layout with no reading order:
+         In progress on the left, full height; on the right, Closed with action on top,
+         Closed without action and Rejected below, all four areas to scale. */
+      var hd = T - S.open, rgt = S.resolved + S.noaction + S.rejected, low = S.noaction + S.rejected;
+      function blk(k, style){ var x = st[k];
+        return '<div class="nb" data-k="' + k + '" style="' + style + '; background:' + x.c + '; color:' + onColour(x.c) + '">' +
+               '<b>' + fmt(x.v) + '</b><span class="n">' + esc(x.n) + '</span><span class="p">' + pct(x.v, T) + '%</span></div>'; }
+      html += '<div class="nest">' +
+        '<div class="nf" style="flex:' + S.open + ' 1 0"><div class="nf-h">Not handled yet</div>' +
+          '<div class="nf-b">' + blk('open', 'flex:1') + '</div></div>' +
+        '<div class="nf" style="flex:' + hd + ' 1 0"><div class="nf-h"><b>' + fmt(hd) + '</b> handled by a manager</div>' +
+          '<div class="nf-b">' + blk('progress', 'flex:' + S.progress + ' 1 0') +
+            '<div class="ncol" style="flex:' + rgt + ' 1 0">' + blk('resolved', 'flex:' + S.resolved + ' 1 0') +
+              '<div class="nrow" style="flex:' + low + ' 1 0">' + blk('closed', 'flex:' + S.noaction + ' 1 0') +
+                blk('rejected', 'flex:' + S.rejected + ' 1 0') + '</div></div>' +
+          '</div></div>' +
+        '</div>';
+    }
+    return html;
+    }
+
+    var LAYOUTS = [ ['nest','Nested blocks','Each block encloses the ones it is made of; areas are to scale.'],
+                    ['branch','Branches','Every row grows out of the submission; lengths are to scale.'],
+                    ['cards','Cards','Five cards, grouped by the question they answer.'],
+                    ['tree','Tree','An indented list; "of which" says what is contained in what.'] ];
+    box.innerHTML = stVar === 'all'
+      ? '<div class="aboard">' + LAYOUTS.map(function(l){
+          return '<div class="aboard-i"><div class="aboard-h"><b>' + l[1] + '</b><span>' + l[2] + '</span></div>' + one(l[0]) + '</div>';
+        }).join('') + '</div>'
+      : one(stVar);
+    /* 30 November: in the tree the hover sits on the status name only, not on the whole row */
+    /* 30 November, later: the whole phrase that names the status, not the status word alone */
+    function hot(n){ return n.classList.contains('atn') ? (n.querySelector('.n') || n) : n; }
+    Array.prototype.forEach.call(box.querySelectorAll('[data-g]'), function(n){
+      bindTip(hot(n), n.dataset.g); });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-tip]'), function(n){
+      bindTip(n, n.dataset.tip); });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-k]'), function(n){
+      bindTip(hot(n), n.dataset.k === 'spine'
+        ? '<strong>Submitted</strong><br>Every anomaly starts here when it is submitted. The rows show what the ' +
+          fmt(T) + ' have become since.'
+        : tipOf(n.dataset.k, +n.dataset.pv || 0)); });
+  }
+
+  /* 6 · the corrective actions. Counted on the actions, not on the anomalies: one anomaly
+     can give several. Late is a part of In progress and never of To do, since a To do
+     carries no due date at all, so it is written a size down like the Stop Card tile. */
+  /* The hierarchy behind the drill-down, built once from figures the page already carries
+     so nothing new is invented at the top: the four sites and the two workspaces keep the
+     totals of actions_plan.by, and Site 1 and Site 2 add up to Workspace A exactly as they
+     already did. Only the anomaly rows are generated here. They respect the statuses: a
+     Resolved anomaly has nothing but Done actions, an In progress one has at least one
+     action that is not Done. */
+  var stVar = 'tree', stOpen = {};
+  var apCtx = 'hq', apPrio = 'all', apOpen = { w0:true }, AP_TREE = null, AP_INDEX = {};
+  function apTree(H){
+    if (AP_TREE) return AP_TREE;
+    var A = H.actions_plan, sites = A.by.sites, st = H.status_by.sites;
+    var remBySite = [6, 5, 5, 3], wsOf = [0, 0, 1, 1];
+    var rules = H.rules.map(function(r){ return r.name; }), seq = 412, G = 0;
+    var ws = A.by.workspaces.map(function(w, i){
+      return { id:'w' + i, name:w.name, unit:'sites', kids:[], total:0, todo:0, progress:0, done:0, reminded:0 }; });
+    sites.forEach(function(sv, i){
+      var nProg = st[i].progress, nRes = st[i].resolved, an = [], k;
+      for (k = 0; k < nProg + nRes; k++){
+        seq += 7;
+        an.push({ id:'a' + seq, ref:'OBS-2026-0' + seq, rule:rules[seq % rules.length],
+                  site:sv.name, ws:ws[wsOf[i]].name,
+                  status:k < nProg ? 'In progress' : 'Closed with action',
+                  todo:0, progress:0, done:k < nProg ? 0 : 1, reminded:0 });
+      }
+      /* every In progress anomaly first gets one action that is not Done, then the rest
+         is dealt unevenly so the rows do not all look alike */
+      var pool = []; for (k = 0; k < sv.todo; k++) pool.push('todo');
+      for (k = 0; k < sv.progress; k++) pool.push('progress');
+      pool.forEach(function(kind, j){
+        an[j < nProg ? j : (j * j + 3 * j) % nProg][kind]++; });
+      for (k = 0; k < sv.done - nRes; k++) an[(k * 5 + 2) % an.length].done++;
+      var left = remBySite[i];
+      an.slice().sort(function(a, b){ return b.todo - a.todo; }).forEach(function(a){
+        var g = Math.min(a.todo, left); a.reminded = g; left -= g; });
+      an.forEach(function(a){ a.total = a.todo + a.progress + a.done; });
+      /* the actions themselves, one object each, as the platform holds them: a status, a
+         type (immediate, corrective, preventive) and a priority (High, Medium, Low). The
+         type and the priority are dealt by a fixed pattern, so the figures never move. */
+      an.forEach(function(a){
+        a.acts = [];
+        for (k = 0; k < a.todo; k++) a.acts.push({ st:'todo', rem:k < a.reminded });
+        for (k = 0; k < a.progress; k++) a.acts.push({ st:'progress' });
+        for (k = 0; k < a.done; k++) a.acts.push({ st:'done' });
+        a.acts.forEach(function(x){
+          var h = Math.imul(G + 17, 2654435761) >>> 0, t = (h >>> 15) % 20, q = (h >>> 23) % 10; G++;
+          x.type = t < 3 ? 'Immediate' : (t < 15 ? 'Corrective' : 'Preventive');
+          x.prio = q < 2 ? 'High' : (q < 6 ? 'Medium' : 'Low');
+        });
+      });
+      an.sort(function(a, b){ return b.reminded - a.reminded || b.todo - a.todo || b.progress - a.progress; });
+      var node = { id:'s' + i, name:sv.name, unit:'anomalies', kids:an,
+                   total:sv.todo + sv.progress + sv.done, todo:sv.todo, progress:sv.progress,
+                   done:sv.done, reminded:remBySite[i] };
+      an.forEach(function(a){ AP_INDEX[a.id] = a; });
+      var w = ws[wsOf[i]]; w.kids.push(node);
+      ['total','todo','progress','done','reminded'].forEach(function(key){ w[key] += node[key]; });
+    });
+    return (AP_TREE = ws);
+  }
+  /* every figure of the block is counted here, on the actions, through the priority filter.
+     Tiles, types and table rows all call it, so they cannot disagree. */
+  function apSum(node){
+    var o = { total:0, todo:0, progress:0, done:0, reminded:0, high:0,
+              type:{ Immediate:[0, 0], Corrective:[0, 0], Preventive:[0, 0] } };
+    (function rec(n){
+      if (n.acts) n.acts.forEach(function(x){
+        if (apPrio !== 'all' && x.prio !== apPrio) return;
+        o.total++; o[x.st]++; if (x.rem) o.reminded++;
+        if (x.prio === 'High' && x.st !== 'done') o.high++;
+        o.type[x.type][1]++; if (x.st === 'done') o.type[x.type][0]++;
+      });
+      else n.kids.forEach(rec);
+    })(node);
+    return o;
+  }
+  /* the link on an anomaly row. In the product it opens the observation itself. Here a
+     window stands in for it and shows what the row summarised: where the anomaly sits, its
+     status, and its actions one by one, so the figures of the table can be traced to the
+     actions they count. */
+  function openAnomaly(a){
+    if (!a) return;
+    var n = 0, ST = { todo:'To do', progress:'In progress', done:'Done' };
+    var body =
+      '<div class="srow"><span class="nm">Status of the anomaly</span><span class="chip ok">' + esc(a.status) + '</span></div>' +
+      '<div class="srow"><span class="nm">Golden Rule</span><span class="vl">' + esc(a.rule) + '</span></div>' +
+      '<div class="srow"><span class="nm">Actions</span><span class="vl">' + fmt(a.total) + '</span></div>' +
+      a.acts.map(function(x){ n++;
+        return '<div class="srow" style="padding-left:16px; align-items:center; flex-wrap:wrap"><span class="nm">Action ' + n +
+               ' <span style="color:var(--ink-3)">· ' + x.type + '</span>' +
+               ' <span class="chip ' + (x.prio === 'High' ? 'bad' : 'ok') + '" style="margin-left:6px">' + x.prio + '</span>' +
+               (x.rem ? ' <span class="chip bad" style="margin-left:6px">Reminder sent, not started</span>' : '') +
+               '</span><span class="chip ok">' + ST[x.st] + '</span></div>'; }).join('') +
+      '<p class="footnote" style="margin-top:14px">Mockup only: in the product this link opens the observation itself.</p>';
+    openModal(a.ref, esc(a.ws) + ' › ' + esc(a.site), body);
+  }
+  function drawActions(H){
+    var box = $('h-ap-sites'); if (!box || !H.actions_plan) return;
+    var A = H.actions_plan, ASites = A.sites || (A.by && A.by.sites);
+    if (!ASites) return;
+    var cTodo = css('--st-open'), cProg = css('--st-prog'), cDone = css('--st-done');
+    /* the row used to read as five figures of equal rank, so the eye added them up when
+       the first one is already their sum. Three things now say otherwise: the total keeps
+       the full size and the three states are written a size down, a hairline separates the
+       whole from its breakdown, and each state carries its share, the three adding to 100%.
+       The fourth tile sits after a second hairline because it is a part of To do, not of 96,
+       and its label names that base since the note under the block is gone.
+
+       It counted overdue actions until 11 November. Dropped on request: being overdue needs
+       a due date, the action plan workflow does not carry one, and inventing a criterion out
+       of the fifteen day reminder would have put a rule on screen that nobody has agreed.
+       What is counted instead needs nothing but the reminder, which does exist: an action
+       that has been chased and that still nobody has picked up. */
+    /* the drill-down asked for by the team on 17 November. Head office reads workspace,
+       then site, then anomaly. A subsidiary starts on its own sites. The tiles above follow
+       the same scope as the table, so the two can never disagree. */
+    var tree = apTree(H);
+    var top = apCtx === 'sub' ? tree[0].kids : tree;
+    var X = apSum({ kids:top });
+    function part(v, label, colour){
+      return tile('<i class="sw" style="background:' + colour + '"></i>' + fmt(v) +
+                  ' <span class="pc">' + pct(v, X.total) + '%</span>', label, 'sub');
+    }
+    $('h-ap-banner').innerHTML =
+      tile(fmt(X.total), 'Actions in all') +
+      '<div class="tsep" aria-hidden="true"></div>' +
+      part(X.todo, 'To do', cTodo) +
+      part(X.progress, 'In progress', cProg) +
+      part(X.done, 'Done', cDone) +
+      '<div class="tsep" aria-hidden="true"></div>' +
+      tile(fmt(X.reminded) + ' <span class="pc">of ' + fmt(X.todo) + ' · ' +
+           pct(X.reminded, X.todo) + '%</span>',
+           'Not started after reminder', 'sub');
+    /* the split by type, as the CAPA summary of an anomaly gives it on the platform:
+       how many actions of each type, and how many of them are Done */
+    $('h-ap-types').innerHTML = ['Immediate', 'Corrective', 'Preventive'].map(function(t){
+      return tile(fmt(X.type[t][1]) + ' <span class="pc">' + fmt(X.type[t][0]) + ' Done</span>', t, 'sub');
+    }).join('');
+
+    var html = '<thead><tr><th>' + (apCtx === 'sub' ? 'Site, anomaly' : 'Workspace, site, anomaly') +
+               '</th><th class="num">Actions</th><th style="width:150px">Split</th>' +
+               '<th class="num">To do</th><th class="num">In progress</th><th class="num">Done</th>' +
+               '<th class="num">High priority, not Done</th>' +
+               '<th class="num">Not started after reminder</th></tr></thead><tbody>';
+    function num(v){ return v ? fmt(v) : '<span class="zero">0</span>'; }
+    function walk(rows, depth){
+      /* a row with nothing left under the priority filter is not drawn. Anomalies come
+         with the most High priority actions still to finish first, then the most reminded */
+      var list = rows.map(function(r){ return { r:r, m:apSum(r) }; })
+                     .filter(function(x){ return x.m.total > 0; });
+      if (list.length && !list[0].r.kids)
+        list.sort(function(a, b){ return b.m.high - a.m.high || b.m.reminded - a.m.reminded || b.m.todo - a.m.todo; });
+      var max = list.reduce(function(a, x){ return Math.max(a, x.m.total); }, 1);
+      list.forEach(function(x){
+        var r = x.r, m = x.m, leaf = !r.kids, open = !leaf && !!apOpen[r.id];
+        var pad = 'padding-left:' + (10 + depth * 26) + 'px';
+        var shown = leaf ? 0 : r.kids.filter(function(k){ return apSum(k).total > 0; }).length;
+        var first = leaf
+          ? '<span style="display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px">' +
+            '<button type="button" class="lnk" data-an="' + r.id + '">' + esc(r.ref) + '</button>' +
+            '<span>' + esc(r.rule) + '</span>' +
+            ' <span class="chip ok">' + esc(r.status) + '</span></span>'
+          : '<button type="button" class="tw" aria-expanded="' + open + '"><span class="chev">▸</span>' +
+            esc(r.name) + ' <small>' + shown + ' ' + r.unit + '</small></button>';
+        html += '<tr class="' + (leaf ? 'an' : 'open-able') + (depth === 0 ? ' d0' : '') + '"' +
+                (leaf ? '' : ' data-id="' + r.id + '"') + '><td style="' + pad + '">' + first + '</td>' +
+                '<td class="num">' + fmt(m.total) + '</td>' +
+                '<td><div class="mini" style="width:' + Math.max(6, m.total / max * 100) + '%">' +
+                  '<i style="flex:' + m.todo + ' 1 0; background:' + cTodo + '"></i>' +
+                  '<i style="flex:' + m.progress + ' 1 0; background:' + cProg + '"></i>' +
+                  '<i style="flex:' + m.done + ' 1 0; background:' + cDone + '"></i></div></td>' +
+                '<td class="num">' + num(m.todo) + '</td><td class="num">' + num(m.progress) + '</td>' +
+                '<td class="num">' + num(m.done) + '</td>' +
+                '<td class="num">' + (m.high ? '<span class="chip bad">' + fmt(m.high) + '</span>' : num(0)) + '</td>' +
+                '<td class="num">' + (m.reminded ? '<span class="chip bad">' + fmt(m.reminded) + '</span>' : num(0)) + '</td></tr>';
+        if (open) walk(r.kids, depth + 1);
+      });
+    }
+    walk(top, 0);
+    $('h-ap-drill').innerHTML = html + '</tbody>';
+
+    if (box.offsetParent !== null) bars(box, {
+      categories:ASites.map(function(r){ return r.name; }),
+      series:[{ name:'To do', color:cTodo, data:ASites.map(function(r){ return r.todo; }) },
+              { name:'In progress', color:cProg, data:ASites.map(function(r){ return r.progress; }) },
+              { name:'Done', color:cDone, data:ASites.map(function(r){ return r.done; }) }],
+      valueLabels:true, rowH:30 });
+    $('h-ap-keys').innerHTML =
+      '<span class="key"><i class="sw" style="background:' + cTodo + '"></i>To do</span>' +
+      '<span class="key"><i class="sw" style="background:' + cProg + '"></i>In progress</span>' +
+      '<span class="key"><i class="sw" style="background:' + cDone + '"></i>Done</span>';
+    /* no note under this block on purpose. Three counting rules were written here and are
+       now only in the data contract: the figures count actions and not anomalies, Late is
+       a share of the In progress alone, and Late is read on today rather than on the
+       period. The percentage on the Late tile therefore carries no base on screen. */
+    $('h-ap-note').textContent = '';
+  }
+
+  /* a four step ramp read the other way round from the status bar: there the full orange
+     is what has not been handled, here it is the longest wait, which is the same meaning */
+  function waitRamp(){
+    return [css('--st-done'), css('--cata-security'), css('--st-prog'), css('--st-open')];
+  }
+  function shareBar(box, keysBox, rows, total, unit){
+    box.innerHTML = rows.map(function(r){
+      return '<span style="flex:' + r.v + ' 1 0; background:' + r.c +
+             '; color:' + onColour(r.c) + '">' + pct(r.v, total) + '%</span>'; }).join('');
+    Array.prototype.forEach.call(box.children, function(node, i){
+      var r = rows[i];
+      bindTip(node, '<strong>' + esc(r.n) + '</strong><br><b>' + fmt(r.v) + '</b> of the ' +
+                    fmt(total) + ' ' + unit + ', ' + pct(r.v, total) + '%' +
+                    (r.w ? '<br>' + esc(r.w) : ''));
+    });
+    keysBox.innerHTML = rows.map(function(r){
+      /* the key names the band and stops there: the segment already writes its share, and
+         the hover gives the count and the base. Repeating the count here put the same
+         figure on screen twice and made the row long enough to wrap. */
+      return '<span class="key"><i class="sw" style="background:' + r.c + '"></i>' +
+             esc(r.n) + '</span>'; }).join('');
+  }
+
+  /* 7 · the wait before the manager has the anomaly in hand. The ones still open are
+     out of the distribution on purpose: their wait is not finished, so counting them
+     would put a number on something that has not happened yet. They get a tile instead. */
+  function drawHandling(H){
+    var box = $('h-hd-bar'); if (!box || !H.handling) return;
+    var HD = H.handling, ramp = waitRamp();
+    var rows = HD.buckets.map(function(b, i){ return { n:b.name, v:b.v, c:ramp[i] }; });
+    var T = rows.reduce(function(a, x){ return a + x.v; }, 0);
+    $('h-hd-banner').innerHTML =
+      tile(fmt(HD.median_days) + ' <span style="font-size:15px; color:var(--ink-3)">' +
+           (HD.median_days === 1 ? 'day' : 'days') + '</span>', 'Median wait, handled') +
+      tile(fmt(T) + ' <span class="pc">of ' + fmt(H.anom) + '</span>', 'Handled') +
+      /* same treatment as the tile row of Corrective actions, on request of 11 November:
+         the three figures here do not count the same thing either. The median and the 72
+         are read on the anomalies that have left Open, the 12 are the ones that have not.
+         A hairline marks where one population stops and the other starts, and each count
+         names the 84 it is taken from, so 72 and 12 can be seen to make the whole. */
+      '<div class="tsep" aria-hidden="true"></div>' +
+      tile(fmt(HD.pending) + ' <span class="pc">of ' + fmt(H.anom) + '</span>',
+           'Still waiting', 'sub');
+    shareBar(box, $('h-hd-keys'), rows, T, 'anomalies handled');
+    /* the note was removed on 11 November: it was three ideas in one paragraph, and the
+       tile row above now says the same thing without words. "Handled 72 of 84" and
+       "Still waiting 12 of 84" on either side of a hairline carry the base of the median
+       and the reason the 12 are out of it. The third sentence, on the period not biasing
+       this duration, was a note to ourselves rather than something a reader needs. */
+    $('h-hd-note').textContent = '';
+  }
+
+  /* 8 · the blind spot. Counted on the actions and again on the anomalies, because a
+     due date lives on the action: an anomaly can carry one action with a date and two
+     without, and that anomaly is only half covered. */
+  function drawNoDue(H){
+    var box = $('h-nd-banner'); if (!box || !H.no_due) return;
+    var N = H.no_due, A = H.actions_plan;
+    box.innerHTML =
+      tile(fmt(N.actions), 'Actions with no due date') +
+      tile(fmt(N.actions_over_15) + ' <span style="font-size:13px;color:var(--ink-3)">' +
+           pct(N.actions_over_15, N.actions) + '%</span>', 'Of those, older than 15 days', 'sub') +
+      tile(fmt(N.anomalies_none), 'Anomalies with no date at all') +
+      tile(fmt(N.anomalies_some), 'Anomalies with some dates missing', 'sub');
+    /* the first two sentences moved into the subtitle on 12 November, and one of them
+       pointed at a Late tile that no longer exists. What is left is the only fact a reader
+       cannot work out from the tiles: where the fifteen days come from. */
+    $('h-nd-note').textContent =
+      'Fifteen days is the platform\u2019s own limit: past that, it reminds an owner who ' +
+      'has still not set a date.';
+  }
+
+  /* 9 · reminders. Counted per action, in the same ramp as the wait: no reminder is
+     the pale end, three or more is the full orange. */
+  function drawReminders(H){
+    var box = $('h-rm-bar'); if (!box || !H.reminders) return;
+    var RM = H.reminders, ramp = waitRamp();
+    var rows = RM.buckets.map(function(b, i){ return { n:b.name, v:b.v, c:ramp[i] }; });
+    var T = rows.reduce(function(a, x){ return a + x.v; }, 0);
+    var chased = T - rows[0].v;
+    $('h-rm-banner').innerHTML =
+      tile(fmt(RM.sent), 'Reminders sent') +
+      tile(fmt(chased) + ' <span style="font-size:13px;color:var(--ink-3)">' +
+           pct(chased, T) + '%</span>', 'Actions reminded at least once', 'sub');
+    shareBar(box, $('h-rm-keys'), rows, T, 'actions');
+    $('h-rm-note').textContent =
+      'Counted on the ' + fmt(T) + ' actions of the period. The rules are not the same ' +
+      'for everyone: an action that carries a due date is reminded the day after it, ' +
+      'then every seven days; an action without one is reminded fifteen days after it ' +
+      'was created, then every fifteen days. An action held by somebody outside IZI and ' +
+      'carrying a due date is reminded by nothing at all in this release, so its owner ' +
+      'hears nothing and this figure stays at zero for them.';
   }
 
   function hWire(id, set){
@@ -1755,6 +2878,19 @@
       set(b.dataset.v); renderHse();
     });
   }
+  /* the page actions menu: a popover, the one place the system allows a shadow */
+  (function(){
+    var b = $('pageacts'), m = $('pageacts-menu'); if (!b || !m) return;
+    function shut(){ m.hidden = true; b.setAttribute('aria-expanded', 'false'); }
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      m.hidden = !m.hidden;
+      b.setAttribute('aria-expanded', String(!m.hidden));
+    });
+    document.addEventListener('click', shut);
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') shut(); });
+  })();
+
   function pickType(id, set, after){
     var sel = $(id); if (!sel) return;
     sel.addEventListener('change', function(){ set(sel.value); after(); });
@@ -1775,6 +2911,53 @@
     });
   })();
   hWire('h-seg-dim', function(v){ hDim = v; });
+  (function(){
+    var seg = $('h-top-kind'); if (!seg) return;
+    seg.addEventListener('click', function(e){
+      var b = e.target.closest('button[data-v]'); if (!b) return;
+      Array.prototype.forEach.call(seg.querySelectorAll('button'), function(o){
+        o.setAttribute('aria-pressed', String(o === b)); });
+      topKind = b.dataset.v; drawTop(D.hse);
+      var tt = $('h-top-title');
+      if (tt) tt.textContent = 'Processing time of ' + (topKind === 'good' ? 'a Good practice' : 'an Anomaly');
+    });
+  })();
+  Array.prototype.forEach.call(document.querySelectorAll('[data-gpnew]'), function(n){
+    bindTip(n, n.getAttribute('data-gpnew')); });
+  /* 17 December: one card, two trees. The toggle only shows one and hides the other, both
+     are drawn on every render, so switching needs no redraw. */
+  (function(){
+    var seg = $('h-st-kind'); if (!seg) return;
+    /* 17 December: the card holds both kinds, so its title stays the same; the toggle says which one */
+    var TXT = { anom:['Observations by status', 'Anomaly forms'], good:['Observations by status', 'Good practice forms'] };
+    seg.addEventListener('click', function(e){
+      var b = e.target.closest('button[data-v]'); if (!b) return;
+      var v = b.dataset.v;
+      Array.prototype.forEach.call(seg.querySelectorAll('button'), function(o){
+        o.setAttribute('aria-pressed', String(o === b)); });
+      $('h-st-flow').hidden = v !== 'anom';
+      $('h-gp-flow').hidden = v !== 'good';
+      $('h-st-title').textContent = TXT[v][0];
+      $('h-st-sub').textContent = 'Statuses of the ' + TXT[v][1] +
+        ' in the selected period, as they stand at the end of that period.';
+    });
+  })();
+  hWire('h-ap-ctx', function(v){ apCtx = v; });
+  /* the drop-down rows of the status tree: open or close in place, no redraw */
+  $('h-st-flow').addEventListener('click', function(e){
+    var b = e.target.closest('button.tg'); if (!b) return;
+    var on = b.getAttribute('aria-expanded') !== 'true';
+    stOpen[b.dataset.tg] = on;
+    b.setAttribute('aria-expanded', String(on));
+    var ul = b.nextElementSibling; if (ul) ul.hidden = !on;
+  });
+  hWire('h-ap-prio', function(v){ apPrio = v; });
+  $('h-ap-drill').addEventListener('click', function(e){
+    var lk = e.target.closest('[data-an]');
+    if (lk){ openAnomaly(AP_INDEX[lk.dataset.an]); return; }
+    var tr = e.target.closest('tr[data-id]'); if (!tr) return;
+    apOpen[tr.dataset.id] = !apOpen[tr.dataset.id]; renderHse();
+  });
   hWire('h-seg-msr', function(v){ hMsr = v; });
   hKeyClick('h-banner');
   hKeyClick('h-cmp-keys');
@@ -1788,14 +2971,300 @@
         sec.hidden = sec.classList.contains('view-' + v) ? false : true; });
       scrollTo(0, 0);
       render(); drawCross(); renderHse();
+      keepPlace();
     });
   });
+
+  /* back to the same place after a reload, asked on 24 November: each new version of the
+     page reloads it, which used to land on the first tab at the top. The open tab and the
+     scroll position are kept in this browser only, and restored on load. */
+  var PLACE = 'kpi-draft-place';
+  function keepPlace(){
+    var on = document.querySelector('button.tab.active');
+    try { localStorage.setItem(PLACE, JSON.stringify({ v:on ? on.dataset.view : '', y:scrollY })); } catch (e) {}
+  }
+  (function(){
+    var p = null;
+    try { p = JSON.parse(localStorage.getItem(PLACE) || 'null'); } catch (e) { p = null; }
+    if (p && p.v){
+      var b = document.querySelector('button.tab[data-view="' + p.v + '"]');
+      if (b && !b.classList.contains('active')) b.click();
+      var y = p.y || 0;
+      setTimeout(function(){ scrollTo(0, y); }, 60);
+      setTimeout(function(){ if (Math.abs(scrollY - y) > 4) scrollTo(0, y); }, 400);
+    }
+    var t = null;
+    addEventListener('scroll', function(){ clearTimeout(t); t = setTimeout(keepPlace, 200); }, { passive:true });
+    addEventListener('pagehide', keepPlace);
+  })();
 
   Array.prototype.forEach.call(document.querySelectorAll('details'), function(d){
     d.addEventListener('toggle', function(){ if (d.open) render(); });
   });
 
-  render(); drawCross(); renderHse();
+
+  /* ---- the period filter, live -------------------------------------------------
+     The page keeps a deterministic daily series and re-cuts it for whatever range is
+     picked. Everything on the PJB & SGL tab is then derived from that series with a
+     largest remainder apportionment, so the tiles, the ring, the permit figures and the
+     comparison always add up to the same total, at any period. The proportions come from
+     the original payload, so the page tells the same story it did before, just longer or
+     shorter. */
+  var PERIOD = (function(){
+    var MS = 86400000;
+    var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    /* the shape of the original payload, kept as ratios */
+    var base = {
+      outcome:{ go:D.outcome.all.go, gac:D.outcome.all.gac, stop:D.outcome.all.stop,
+                total:D.outcome.all.total },
+      entry:{ start:D.entry.all.start, already:D.entry.all.already_started,
+              standalone:D.entry.all.standalone },
+      permit:{ epermit:D.permit.all.epermit, paper:D.permit.all.paper },
+      dims:{}
+    };
+    ['companies','sites','workspaces'].forEach(function(k){
+      base.dims[k] = D[k].all.map(function(r){
+        return { name:r.name, total:r.total, go:r.go, gac:r.gac, stop:r.stop }; });
+    });
+
+    function hash(n){
+      n = (n ^ 61) ^ (n >>> 16); n = n + (n << 3); n = n ^ (n >>> 4);
+      n = Math.imul(n, 0x27d4eb2d); n = n ^ (n >>> 15); return Math.abs(n);
+    }
+    /* a real period has quiet days: nothing on a Sunday, and on about half the Saturdays */
+    function dayOf(t){
+      var h = hash(t), wd = new Date(t * MS).getUTCDay();
+      if (wd === 0 || (wd === 6 && h % 2 === 0)) return { go:0, gac:0, stop:0 };
+      var go = 6 + h % 7, gac = 1 + (h >> 4) % 4,
+          stop = ((h >> 8) % 5 === 0) ? 1 + (h >> 12) % 2 : 0;
+      return { go:go, gac:gac, stop:stop };
+    }
+    /* largest remainder: the parts sum to the total exactly, with no drift */
+    function share(total, weights){
+      var sum = weights.reduce(function(a, w){ return a + w; }, 0);
+      if (!sum) return weights.map(function(){ return 0; });
+      var raw = weights.map(function(w){ return total * w / sum; });
+      var out = raw.map(Math.floor);
+      var left = total - out.reduce(function(a, v){ return a + v; }, 0);
+      raw.map(function(v, i){ return [v - out[i], i]; })
+         .sort(function(a, b){ return b[0] - a[0]; })
+         .slice(0, left).forEach(function(p){ out[p[1]]++; });
+      return out;
+    }
+    function label(d){ return String(d.getUTCDate()).padStart(2, '0') + ' ' + MON[d.getUTCMonth()]; }
+    function longLabel(d){
+      return String(d.getUTCDate()).padStart(2, '0') + ' ' + MON[d.getUTCMonth()] + ' ' +
+             d.getUTCFullYear();
+    }
+
+    function apply(fromMs, toMs){
+      var n = Math.round((toMs - fromMs) / MS) + 1;
+      var labels = [], go = [], gac = [], stop = [], tot = [];
+      for (var i = 0; i < n; i++){
+        var d = new Date(fromMs + i * MS), f = dayOf(Math.round(d.getTime() / MS));
+        labels.push(label(d)); go.push(f.go); gac.push(f.gac); stop.push(f.stop);
+        tot.push(f.go + f.gac + f.stop);
+      }
+      function sum(a){ return a.reduce(function(x, y){ return x + y; }, 0); }
+      var G = sum(go), A = sum(gac), S = sum(stop), T = G + A + S;
+
+      D.daily_labels = labels;
+      D.period = { label:longLabel(new Date(fromMs)) + ' to ' + longLabel(new Date(toMs)), days:n };
+      var daily = { go:go, gac:gac, stop:stop };
+      D.daily = { all:daily, alone:daily, accompanied:daily };
+      var oc = { go:G, gac:A, stop:S, total:T };
+      D.outcome = { all:oc, alone:oc, accompanied:oc };
+      D.submitted = { all:T, alone:T, accompanied:T };
+
+      /* the three entry points keep their share of the submitted forms */
+      var e = share(T, [base.entry.start, base.entry.already, base.entry.standalone]);
+      var en = { start:e[0], already_started:e[1], standalone:e[2] };
+      D.entry = { all:en, alone:en, accompanied:en };
+
+      /* the permit figures are counted on the forms created at check-in, never on the total */
+      var pm = share(en.start, [base.permit.epermit, base.permit.paper]);
+      var pp = { epermit:pm[0], paper:pm[1] };
+      D.permit = { all:pp, alone:pp, accompanied:pp };
+
+      /* day by day: the check-in forms first, then the e-permit share of those */
+      var startDaily = share(en.start, tot);
+      var epDaily = share(pp.epermit, startDaily);
+      D.permit_daily = { epermit:epDaily,
+                         paper:startDaily.map(function(v, i){ return v - epDaily[i]; }) };
+
+      /* every comparison row keeps its weight, and its own outcome mix inside it */
+      ['companies', 'sites', 'workspaces'].forEach(function(k){
+        var rows = base.dims[k];
+        var tt = share(T, rows.map(function(r){ return r.total; }));
+        var built = rows.map(function(r, i){
+          var p = share(tt[i], [r.go, r.gac, r.stop]);
+          return { name:r.name, go:p[0], gac:p[1], stop:p[2], total:tt[i],
+                   detection:tt[i] ? Math.round((p[1] + p[2]) / tt[i] * 1000) / 10 : 0 };
+        });
+        D[k] = { all:built, alone:built, accompanied:built };
+      });
+      return { n:n, bars:timeBuckets(labels) };
+    }
+    return { apply:apply, MS:MS };
+  })();
+
+  function periodRefresh(){
+    var f = document.getElementById('p-from').value,
+        t = document.getElementById('p-to').value;
+    var note = document.getElementById('p-note');
+    var from = f ? Date.parse(f + 'T00:00:00Z') : NaN,
+        to   = t ? Date.parse(t + 'T00:00:00Z') : NaN;
+    /* the line under the filters is kept for one job only: telling the user that the two
+       dates do not make a period. Nothing is drawn in that case, so without it the page
+       would simply keep showing the previous range with no explanation. */
+    if (isNaN(from) || isNaN(to) || to < from){
+      note.textContent = 'Pick a start date and an end date, with the end on or after the start.';
+      note.hidden = false;
+      return;
+    }
+    note.textContent = '';
+    note.hidden = true;
+    PERIOD.apply(from, to);
+    render(); drawCross(); renderHse();
+  }
+  /* ---- the period shortcuts, in one dropdown ------------------------------------
+     Two kinds of entry, and the difference is the whole point. A length is relative: it
+     is recomputed from the end date every time, so it still means something next month.
+     A pair of dates is absolute: it always opens the same window, and it ages. The page
+     keeps the saved ones in this browser only, which is what a mockup can do; in the
+     product they would live on the user's profile. */
+  var SHORT = (function(){
+    var KEY = 'pjb-saved-periods';
+    var BUILT = [ { n:'Last 15 days', days:15 }, { n:'Last 30 days', days:30 },
+                  { n:'Last 60 days', days:60 }, { n:'Last 6 months', days:180 } ];
+    var saved = [];
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { saved = []; }
+    function keep(){ try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
+    return { BUILT:BUILT, list:function(){ return saved; },
+             add:function(o){ saved.push(o); keep(); },
+             drop:function(i){ saved.splice(i, 1); keep(); } };
+  })();
+
+  var $p = function(id){ return document.getElementById(id); };
+  function fmtISO(ms){ return new Date(ms).toISOString().slice(0, 10); }
+  function setRange(fromMs, toMs){
+    $p('p-from').value = fmtISO(fromMs); $p('p-to').value = fmtISO(toMs);
+  }
+  function endMs(){
+    var v = Date.parse($p('p-to').value + 'T00:00:00Z');
+    return isNaN(v) ? Date.UTC(2026, 8, 30) : v;
+  }
+  function fillRange(sel){
+    var s = $p('p-range'), saved = SHORT.list();
+    var h = '<option value="">Custom dates</option>';
+    h += '<optgroup label="Relative">';
+    SHORT.BUILT.forEach(function(o, i){
+      h += '<option value="b' + i + '">' + o.n + '</option>'; });
+    h += '</optgroup>';
+    if (saved.length){
+      h += '<optgroup label="Saved">';
+      saved.forEach(function(o, i){
+        h += '<option value="s' + i + '">' + esc(o.n) +
+             (o.days ? ' · ' + o.days + ' days' : ' · fixed') + '</option>'; });
+      h += '</optgroup>';
+    }
+    h += '<optgroup label="—"><option value="__save">Save this period…</option></optgroup>';
+    s.innerHTML = h;
+    s.value = sel || '';
+  }
+  function applyEntry(o){
+    if (o.days) setRange(endMs() - (o.days - 1) * PERIOD.MS, endMs());
+    else setRange(Date.parse(o.from + 'T00:00:00Z'), Date.parse(o.to + 'T00:00:00Z'));
+    periodRefresh();
+  }
+  function fillSaved(){
+    var box = $p('p-saved'), saved = SHORT.list();
+    box.innerHTML = !saved.length ? '' :
+      '<div class="popl">Saved</div>' + saved.map(function(o, i){
+        return '<div class="srowx"><span>' + esc(o.n) + '</span>' +
+               '<button type="button" data-i="' + i + '" aria-label="Remove">×</button></div>';
+      }).join('');
+  }
+  $p('p-range').addEventListener('change', function(){
+    var v = this.value;
+    if (v === '__save'){ this.value = ''; openPop(); return; }
+    if (!v) return;
+    var o = v[0] === 'b' ? SHORT.BUILT[+v.slice(1)] : SHORT.list()[+v.slice(1)];
+    if (o) applyEntry(o);
+  });
+  function openPop(){
+    fillSaved();
+    $p('p-name').value = '';
+    $p('p-pop').hidden = false;
+    $p('p-name').focus();
+  }
+  function shutPop(){ $p('p-pop').hidden = true; }
+  $p('p-cancel').addEventListener('click', shutPop);
+  $p('p-saved').addEventListener('click', function(ev){
+    var b = ev.target.closest('button'); if (!b) return;
+    SHORT.drop(+b.dataset.i); fillSaved(); fillRange('');
+  });
+  $p('p-ok').addEventListener('click', function(){
+    var name = $p('p-name').value.trim();
+    var from = Date.parse($p('p-from').value + 'T00:00:00Z'),
+        to = Date.parse($p('p-to').value + 'T00:00:00Z');
+    if (isNaN(from) || isNaN(to) || to < from) return shutPop();
+    var rel = document.querySelector('input[name="p-kind"]:checked').value === 'rel';
+    var days = Math.round((to - from) / PERIOD.MS) + 1;
+    if (!name) name = rel ? 'Last ' + days + ' days'
+                          : $p('p-from').value + ' to ' + $p('p-to').value;
+    SHORT.add(rel ? { n:name, days:days } : { n:name, from:$p('p-from').value, to:$p('p-to').value });
+    shutPop(); fillRange('s' + (SHORT.list().length - 1));
+  });
+  document.addEventListener('click', function(ev){
+    if (!$p('p-pop').hidden && !ev.target.closest('.savedfield')) shutPop();
+  });
+  ['p-from', 'p-to'].forEach(function(id){
+    $p(id).addEventListener('change', function(){ $p('p-range').value = ''; periodRefresh(); });
+  });
+
+  fillRange('b1');
+  periodRefresh();
   var t; addEventListener('resize', function(){ clearTimeout(t); t = setTimeout(function(){ render(); drawCross(); renderHse(); }, 160); });
+
+  /* REVIEW 25 November, temporary: the same highlight on the text drawn in the page */
+  (function(){
+    var st = document.createElement('style');
+    st.textContent = 'mark.mgr{background:#FFE45C;color:inherit;border-radius:3px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}';
+    document.head.appendChild(st);
+    var busy = false;
+    function pass(){
+      busy = true;
+      var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), list = [], n;
+      while ((n = w.nextNode())){
+        var p = n.parentNode;
+        if (!p || /^(SCRIPT|STYLE|MARK|TITLE|OPTION|text|tspan)$/.test(p.nodeName)) continue;
+        if (/\bmanagers?\b/i.test(n.data)) list.push(n);
+      }
+      list.forEach(function(node){
+        var s = node.data, f = document.createDocumentFragment(), last = 0;
+        s.replace(MGR_RE, function(m, i){
+          if (i > last) f.appendChild(document.createTextNode(s.slice(last, i)));
+          var k = document.createElement('mark'); k.className = 'mgr'; k.textContent = m;
+          f.appendChild(k); last = i + m.length; return m;
+        });
+        if (last < s.length) f.appendChild(document.createTextNode(s.slice(last)));
+        node.parentNode.replaceChild(f, node);
+      });
+      busy = false;
+    }
+    pass();
+    var q = null;
+    new MutationObserver(function(){ if (busy) return; clearTimeout(q); q = setTimeout(pass, 30); })
+      .observe(document.body, { childList:true, subtree:true });
+  })();
 })();
 </script>
+
+
+
+
+
+
+
+</body></html>
